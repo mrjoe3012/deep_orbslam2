@@ -46,13 +46,13 @@ g2o::SE3Quat Converter::toSE3Quat(const cv::Mat &cvT)
     return g2o::SE3Quat(R,t);
 }
 
-cv::Mat Converter::toCvMat(const g2o::SE3Quat &SE3)
+cv::Mat Converter::tocvMat(const g2o::SE3Quat &SE3)
 {
     Eigen::Matrix<double,4,4> eigMat = SE3.to_homogeneous_matrix();
-    return toCvMat(eigMat);
+    return tocvMat(eigMat);
 }
 
-cv::Mat Converter::toCvMat(const g2o::Sim3 &Sim3)
+cv::Mat Converter::tocvMat(const g2o::Sim3 &Sim3)
 {
     Eigen::Matrix3d eigR = Sim3.rotation().toRotationMatrix();
     Eigen::Vector3d eigt = Sim3.translation();
@@ -60,7 +60,7 @@ cv::Mat Converter::toCvMat(const g2o::Sim3 &Sim3)
     return toCvSE3(s*eigR,eigt);
 }
 
-cv::Mat Converter::toCvMat(const Eigen::Matrix<double,4,4> &m)
+cv::Mat Converter::tocvMat(const Eigen::Matrix<double,4,4> &m)
 {
     cv::Mat cvMat(4,4,CV_32F);
     for(int i=0;i<4;i++)
@@ -70,7 +70,7 @@ cv::Mat Converter::toCvMat(const Eigen::Matrix<double,4,4> &m)
     return cvMat.clone();
 }
 
-cv::Mat Converter::toCvMat(const Eigen::Matrix3d &m)
+cv::Mat Converter::tocvMat(const Eigen::Matrix3d &m)
 {
     cv::Mat cvMat(3,3,CV_32F);
     for(int i=0;i<3;i++)
@@ -80,7 +80,7 @@ cv::Mat Converter::toCvMat(const Eigen::Matrix3d &m)
     return cvMat.clone();
 }
 
-cv::Mat Converter::toCvMat(const Eigen::Matrix<double,3,1> &m)
+cv::Mat Converter::tocvMat(const Eigen::Matrix<double,3,1> &m)
 {
     cv::Mat cvMat(3,1,CV_32F);
     for(int i=0;i<3;i++)
