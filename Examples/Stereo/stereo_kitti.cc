@@ -116,6 +116,7 @@ int main(int argc, char **argv)
 
     // Save camera trajectory
     SLAM.SaveTrajectoryKITTI("CameraTrajectory.txt");
+    SLAM.SaveTrajectoryTUM("CameraTrajectoryTUM.txt");
 
     return 0;
 }
