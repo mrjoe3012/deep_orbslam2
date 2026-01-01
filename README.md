@@ -9,7 +9,7 @@ following:
 * integration with deep-learning based keypoint detector and descriptors like superpoint, silk
 and R2D2
 
-## How to build the doker image
+## How to build the docker image
 
 1. install docker
 2. cd to the root directory of the repository
@@ -17,6 +17,13 @@ and R2D2
 4. copy in KITTI dataset sequences required for integration testing (07 by default) or leave empty
 to avoid including KITTI data in the docker image
 5. run the following command `docker build -t orbslam2 --build-arg WORKERS=8 -f docker/Dockerfile  .`
+
+## When to rebuild the docker image
+
+The docker image is used to run the build pipeline as well as the integration tests. It should be rebuilt whenever:
+
+* thirdparty folder has changed
+* new portable release of orbslam is to be created
 
 # ORB-SLAM2 (ORIGINAL README)
 **Authors:** [Raul Mur-Artal](http://webdiis.unizar.es/~raulmur/), [Juan D. Tardos](http://webdiis.unizar.es/~jdtardos/), [J. M. M. Montiel](http://webdiis.unizar.es/~josemari/) and [Dorian Galvez-Lopez](http://doriangalvez.com/) ([DBoW2](https://github.com/dorian3d/DBoW2))
