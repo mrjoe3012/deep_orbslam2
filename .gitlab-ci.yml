@@ -24,6 +24,6 @@ integration-test-07:
   - build-job
   script:
   - cd Examples/Stereo
-  - ./stereo_kitti ../../Vocabulary/ORBvoc.txt KITTI04-12.yaml /kitti/sequences/07 0
+  - ./stereo_kitti /orbslam2/Vocabulary/ORBvoc.txt KITTI04-12.yaml /kitti/sequences/07 0
   - diff /kitti/trajectories/07/CameraTrajectoryTUM.txt CameraTrajectoryTUM.txt
   - echo "Tests finished sucessfully"
