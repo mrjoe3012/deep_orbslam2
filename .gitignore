@@ -23,3 +23,4 @@ build/
 lib/
 
 orbslam2_portable*/
+kitti/

@@ -1,6 +1,7 @@
 FROM ubuntu:22.04 AS base
 ENV DEBIAN_FRONTEND=noninteractive
 COPY docker/prerequisites.bash /
+COPY kitti /kitti
 RUN /bin/bash /prerequisites.bash
 
 FROM base AS build
