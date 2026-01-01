@@ -1,4 +1,24 @@
-# ORB-SLAM2
+# ORB-SLAM2 (L4 Dissertation Project)
+
+This repository is forked from https://github.com/raulmur/ORB_SLAM2. The main modifications are the
+following:
+
+* updating opencv APIs and dependencies for compatibility with Ubuntu 22.04
+* dockerized packaging / build system
+* abstractions over the descriptor/detector system to allow for different systems to be used
+* integration with deep-learning based keypoint detector and descriptors like superpoint, silk
+and R2D2
+
+## How to build the doker image
+
+1. install docker
+2. cd to the root directory of the repository
+3. create the 'kitti' directory if it doesn't already exist `mkdir -p kitti/sequences`
+4. copy in KITTI dataset sequences required for integration testing (07 by default) or leave empty
+to avoid including KITTI data in the docker image
+5. run the following command `docker build -t orbslam2 --build-arg WORKERS=8 -f docker/Dockerfile  .`
+
+# ORB-SLAM2 (ORIGINAL README)
 **Authors:** [Raul Mur-Artal](http://webdiis.unizar.es/~raulmur/), [Juan D. Tardos](http://webdiis.unizar.es/~jdtardos/), [J. M. M. Montiel](http://webdiis.unizar.es/~josemari/) and [Dorian Galvez-Lopez](http://doriangalvez.com/) ([DBoW2](https://github.com/dorian3d/DBoW2))
 
 **13 Jan 2017**: OpenCV 3 and Eigen 3.3 are now supported.
