@@ -23,6 +23,7 @@ integration-test-07:
   needs:
   - build-job
   artifacts:
+    when: always
     paths:
     - Examples/Stereo/CameraTrajectory.txt
     - Examples/Stereo/CameraTrajectoryTUM.txt
