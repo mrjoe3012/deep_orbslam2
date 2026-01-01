@@ -22,6 +22,10 @@ integration-test-07:
   stage: test
   needs:
   - build-job
+  artifacts:
+    paths:
+    - Examples/Stereo/CameraTrajectory.txt
+    - Examples/Stereo/CameraTrajectoryTUM.txt
   script:
   - cd Examples/Stereo
   - ./stereo_kitti /orbslam2/Vocabulary/ORBvoc.txt KITTI04-12.yaml /kitti/sequences/07 0
