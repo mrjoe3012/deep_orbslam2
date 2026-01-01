@@ -7,5 +7,5 @@ apt update
 apt install -y \
     build-essential wget pkg-config cmake \
     libgl1-mesa-dev libglew-dev libopencv-dev \
-    libeigen3-dev
+    libeigen3-dev patchelf
 rm -rf /var/lib/apt/lists/*

@@ -23,7 +23,6 @@ mkdir build
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cd build
 make
-make install
 cd ../../
 
 # build g2o
@@ -45,4 +44,5 @@ cd ../
 rm -rf build
 mkdir build
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cd build
 make
