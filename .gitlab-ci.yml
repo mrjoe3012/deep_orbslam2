@@ -3,6 +3,12 @@ default:
 
 build-job:
   stage: build
+  artifacts:
+    paths:
+    - build/
+    - Thirdparty/
+    - Examples/
+    - lib/ 
   script:
   - rm -rf build Thirdparty
   - mkdir build
@@ -14,6 +20,7 @@ build-job:
 
 integration-test-07:
   stage: test
+  needs: build-job
   script:
   - cd Examples/Stereo
   - ./stereo_kitti ../../Vocabulary/ORBvoc.txt KITTI04-12.yaml /kitti/sequences/07 0
