@@ -1,7 +1,16 @@
+default:
+  image: stgit.dcs.gla.ac.uk:5050/2663460a/orbslam2:latest
+
 build-job:
   stage: build
   script:
-  - echo "Hello $GITLAB_USER_LOGIN!"
+  - rm -rf build Thirdparty
+  - mkdir build
+  - cp -r /orbslam2/Thirdparty .
+  - cmake -S . -B build
+  - cd build
+  - make -j4
+  - echo "Build finished sucessfully"
 
 integration-test-07:
   stage: test
