@@ -20,7 +20,8 @@ build-job:
 
 integration-test-07:
   stage: test
-  needs: build-job
+  needs:
+  - build-job
   script:
   - cd Examples/Stereo
   - ./stereo_kitti ../../Vocabulary/ORBvoc.txt KITTI04-12.yaml /kitti/sequences/07 0
