@@ -18,7 +18,8 @@ bool DUtils::Random::m_already_seeded = false;
 void DUtils::Random::SeedRand(){
 	Timestamp time;
 	time.setToCurrentTime();
-	srand((unsigned)time.getFloatTime()); 
+	// srand((unsigned)time.getFloatTime()); 
+  srand(0);
 }
 
 void DUtils::Random::SeedRandOnce()
