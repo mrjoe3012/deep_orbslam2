@@ -756,7 +756,7 @@ vector<cv::KeyPoint> ORBextractor::DistributeOctTree(const vector<cv::KeyPoint>&
 
         for(size_t k=1;k<vNodeKeys.size();k++)
         {
-            if(vNodeKeys[k].response<maxResponse)
+            if(vNodeKeys[k].response>maxResponse)
             {
                 pKP = &vNodeKeys[k];
                 maxResponse = vNodeKeys[k].response;
