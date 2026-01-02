@@ -14,6 +14,7 @@
 
 #include <cstdlib>
 #include <vector>
+#include <random>
 
 namespace DUtils {
 
@@ -103,7 +104,6 @@ private:
 
   /// If SeedRandOnce() or SeedRandOnce(int) have already been called
   static bool m_already_seeded;
-  
 };
 
 // ---------------------------------------------------------------------------
