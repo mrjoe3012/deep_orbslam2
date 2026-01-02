@@ -37,7 +37,6 @@ void LoadImages(const string &strPathToSequence, vector<string> &vstrImageLeft,
 
 int main(int argc, char **argv)
 {
-    srand(0);
     if(argc != 5)
     {
         cerr << endl << "Usage: ./stereo_kitti path_to_vocabulary path_to_settings path_to_sequence viewer" << endl;
@@ -51,9 +50,10 @@ int main(int argc, char **argv)
     LoadImages(string(argv[3]), vstrImageLeft, vstrImageRight, vTimestamps);
 
     const int nImages = vstrImageLeft.size();
+    bool viewerEnabled = strcmp(argv[4], "1") == 0;
 
     // Create SLAM system. It initializes all system threads and gets ready to process frames.
-    ORB_SLAM2::System SLAM(argv[1],argv[2],ORB_SLAM2::System::STEREO,strcmp(argv[4], "1") == 0);
+    ORB_SLAM2::System SLAM(argv[1],argv[2],ORB_SLAM2::System::STEREO,viewerEnabled);
 
     // Vector for tracking time statistics
     vector<float> vTimesTrack;
@@ -97,7 +97,8 @@ int main(int argc, char **argv)
         else if(ni>0)
             T = tframe-vTimestamps[ni-1];
 
-        if(ttrack<T)
+        if(ttrack<T && viewerEnabled)  // only sleep if viewer is enabled! otherwise process
+                                       // as fast as possible
             usleep((T-ttrack)*1e6);
     }
 
