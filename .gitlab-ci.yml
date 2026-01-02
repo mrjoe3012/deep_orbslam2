@@ -28,20 +28,5 @@ integration-test-07:
     - Examples/Stereo/CameraTrajectory.txt
     - Examples/Stereo/CameraTrajectoryTUM.txt
   script:
-  - cd Examples/Stereo
-  - ./stereo_kitti /orbslam2/Vocabulary/ORBvoc.txt KITTI04-12.yaml /kitti/sequences/07 0
-  - |
-    awk -v T=2 '
-      NR==FNR { a[NR]=$0; next }       # store file1 lines
-      {
-        split(a[FNR], f1, " ")
-        split($0, f2, " ")
-        for(i=1;i<=length(f1);i++){
-          if(f1[i]-f2[i]>T || f2[i]-f1[i]>T){
-            print "Mismatch at line " FNR ", column " i ": " f1[i] " vs " f2[i]
-            exit 1
-          }
-        }
-      }
-    ' /kitti/trajectories/07/CameraTrajectoryTUM.txt CameraTrajectoryTUM.txt
-  - echo "Tests finished sucessfully"
+    - bash scripts/RunIntegrationTest.bash
+    - echo "Integration test finished sucessfully"
