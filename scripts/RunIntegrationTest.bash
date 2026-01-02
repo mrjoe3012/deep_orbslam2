@@ -14,7 +14,8 @@ GTFILE="/kitti/poses/07.txt"
 FILE1="CameraTrajectoryTUM.txt"
 FILE2="/kitti/trajectories/07/CameraTrajectoryTUM.txt"
 TOL="0.1"
-
+$SCRIPT "$GTFILE" "$FILE1"
+$SCRIPT "$GTFILE" "$FILE2"
 # Run script on each file and extract numeric value
 v1=$($SCRIPT "$GTFILE" "$FILE1" | grep -oE '[0-9]+\.[0-9]+(?=%)')
 v2=$($SCRIPT "$GTFILE" "$FILE2" | grep -oE '[0-9]+\.[0-9]+(?=%)')
