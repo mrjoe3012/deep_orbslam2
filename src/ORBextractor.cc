@@ -681,7 +681,14 @@ vector<cv::KeyPoint> ORBextractor::DistributeOctTree(const vector<cv::KeyPoint>&
                 vector<pair<int,ExtractorNode*> > vPrevSizeAndPointerToNode = vSizeAndPointerToNode;
                 vSizeAndPointerToNode.clear();
 
-                sort(vPrevSizeAndPointerToNode.begin(),vPrevSizeAndPointerToNode.end());
+                std::sort(
+                    vPrevSizeAndPointerToNode.begin(),
+                    vPrevSizeAndPointerToNode.end(),
+                    [](const std::pair<int, ORB_SLAM2::ExtractorNode*> &lhs,
+                        const std::pair<int, ORB_SLAM2::ExtractorNode*> &rhs) {
+                            return lhs.first < rhs.first;
+                    }
+                );
                 for(int j=vPrevSizeAndPointerToNode.size()-1;j>=0;j--)
                 {
                     ExtractorNode n1,n2,n3,n4;
