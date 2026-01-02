@@ -13,9 +13,7 @@ SCRIPT="python3 ../../scripts/eval_traj.py"
 GTFILE="/kitti/poses/07.txt"
 FILE1="CameraTrajectoryTUM.txt"
 FILE2="/kitti/trajectories/07/CameraTrajectoryTUM.txt"
-TOL="0.1"
-$SCRIPT "$GTFILE" "$FILE1"
-$SCRIPT "$GTFILE" "$FILE2"
+TOL="0.05"
 # Run script on each file and extract numeric value
 v1=$($SCRIPT "$GTFILE" "$FILE1" | grep -oE '[0-9]+(\.[0-9]+)?%' | tr -d '%')
 v2=$($SCRIPT "$GTFILE" "$FILE2" | grep -oE '[0-9]+(\.[0-9]+)?%' | tr -d '%')
