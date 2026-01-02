@@ -9,7 +9,7 @@ cd Examples/Stereo
     /kitti/sequences/07 \
     0
 
-SCRIPT="python3 scripts/eval_traj.py"
+SCRIPT="python3 ../../scripts/eval_traj.py"
 GTFILE="/kitti/poses/07.txt"
 FILE1="CameraTrajectoryTUM.txt"
 FILE2="/kitti/trajectories/07/CameraTrajectoryTUM.txt"
