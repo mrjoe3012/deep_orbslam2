@@ -8,8 +8,8 @@ FILE2="/kitti/trajectories/07/CameraTrajectoryTUM.txt"
 TOL="0.1"
 
 # Run script on each file and extract numeric value
-v1=$($SCRIPT "$FILE1" | grep -oE '[0-9]+\.[0-9]+(?=%)')
-v2=$($SCRIPT "$FILE2" | grep -oE '[0-9]+\.[0-9]+(?=%)')
+v1=$($SCRIPT "$GTFILE" "$FILE1" | grep -oE '[0-9]+\.[0-9]+(?=%)')
+v2=$($SCRIPT "$GTFILE" "$FILE2" | grep -oE '[0-9]+\.[0-9]+(?=%)')
 
 # Compute absolute difference and compare
 awk -v v1="$v1" -v v2="$v2" -v tol="$TOL" '
