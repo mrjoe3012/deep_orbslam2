@@ -22,7 +22,7 @@ def main():
     traj = read_trajectory(traj_path)
     dist = np.cumsum(np.linalg.norm(np.diff(gt[..., -1], axis=0), axis=-1))
     errs = np.linalg.norm((gt[..., -1] - traj[:, 1:4]), axis=-1)[1:]
-    print(f"Error: {(100*errs/dist)[-1]:.2f}%")
+    print(f"Error: {np.mean(((100*errs)/dist)):.2f}%")
 
 if __name__ == '__main__':
     main()
