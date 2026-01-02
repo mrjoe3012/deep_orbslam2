@@ -104,6 +104,7 @@ private:
 
   /// If SeedRandOnce() or SeedRandOnce(int) have already been called
   static bool m_already_seeded;
+  static thread_local std::mt19937 rng;
 };
 
 // ---------------------------------------------------------------------------

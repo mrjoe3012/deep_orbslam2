@@ -14,12 +14,14 @@
 using namespace std;
 
 bool DUtils::Random::m_already_seeded = false;
+thread_local std::mt19937 DUtils::Random::rng;
 
 void DUtils::Random::SeedRand(){
 	Timestamp time;
 	time.setToCurrentTime();
   // srand((unsigned)time.getFloatTime()); 
-  srand(0);
+  // srand(0);
+  rng.seed(0);
 }
 
 void DUtils::Random::SeedRandOnce()
@@ -47,7 +49,7 @@ void DUtils::Random::SeedRandOnce(int seed)
 
 int DUtils::Random::RandomInt(int min, int max){
 	int d = max - min + 1;
-	return int(((double)rand()/((double)RAND_MAX + 1.0)) * d) + min;
+	return int(((double)rng()/((double)rng.max() + 1.0)) * d) + min;
 }
 
 // ---------------------------------------------------------------------------
