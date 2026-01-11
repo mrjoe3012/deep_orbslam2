@@ -147,6 +147,11 @@ Tracking::Tracking(System *pSys, ORBVocabulary* pVoc, FrameDrawer *pFrameDrawer,
             mDepthMapFactor = 1.0f/mDepthMapFactor;
     }
 
+    mpStereoMatcher = new StereoMatcher(mpORBextractorLeft, mpORBextractorRight);
+}
+
+Tracking::~Tracking() {
+    delete mpStereoMatcher;
 }
 
 void Tracking::SetLocalMapper(LocalMapping *pLocalMapper)
@@ -197,7 +202,7 @@ cv::Mat Tracking::GrabImageStereo(const cv::Mat &imRectLeft, const cv::Mat &imRe
         }
     }
 
-    mCurrentFrame = Frame(mImGray,imGrayRight,timestamp,mpORBextractorLeft,mpORBextractorRight,mpORBVocabulary,mK,mDistCoef,mbf,mThDepth);
+    mCurrentFrame = Frame(mImGray,imGrayRight,timestamp,mpORBextractorLeft,mpORBextractorRight,mpORBVocabulary,mK,mDistCoef,mbf,mThDepth,mpStereoMatcher);
 
     Track();
 

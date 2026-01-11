@@ -8,6 +8,7 @@ following:
 * abstractions over the descriptor/detector system to allow for different systems to be used
 * integration with deep-learning based keypoint detector and descriptors like superpoint, silk
 and R2D2
+* ONLY STEREO WORKS! MONOCULAR AND RGB-D ARE BROKEN!
 
 ## How to build the docker image
 
