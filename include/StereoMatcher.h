@@ -1,5 +1,5 @@
-#ifndef STEREO_MATCHER_HPP_
-#define STEREO_MATCHER_HPP_
+#ifndef STEREO_MATCHER_H_
+#define STEREO_MATCHER_H_
 
 #include <vector>
 #include <opencv2/core.hpp>
@@ -29,4 +29,4 @@ private:
 
 }  // namespace ORB_SLAM2
 
-#endif  // STEREO_MATCHER_HPP_
+#endif  // STEREO_MATCHER_H_
