@@ -6,25 +6,17 @@
 
 namespace ORB_SLAM2 {
 
-class ORBextractor;
-
 class StereoMatcher {
 public:
-    StereoMatcher(const ORBextractor *pExtLeft, const ORBextractor *pExtRight);
-    ~StereoMatcher() = default;
-    StereoMatcher(const StereoMatcher&) = delete;
-    StereoMatcher& operator=(const StereoMatcher&) = delete;
+    StereoMatcher() = default;
+    virtual ~StereoMatcher() = default;
 
-    void ComputeStereoMatches(const std::vector<cv::KeyPoint>& kpLeft,
-        const std::vector<cv::KeyPoint>& kpRight, const cv::Mat& descLeft,
-        const cv::Mat& descRight, float mb, float mbf, const std::vector<float> &scaleFactors,
-        const std::vector<float> &invScaleFactors,
-        std::vector<float> &vuRight,
-        std::vector<float> &vDepth) const;
-
-private:
-    const ORBextractor *mpExtractorLeft = 0;
-    const ORBextractor *mpExtractorRight = 0;
+    virtual void ComputeStereoMatches(const std::vector<cv::KeyPoint>& kpLeft,
+            const std::vector<cv::KeyPoint>& kpRight, const cv::Mat& descLeft,
+            const cv::Mat& descRight, const std::vector<float> &scaleFactors,
+            const std::vector<float> &invScaleFactors, float mb, float mbf,
+            std::vector<float> &vuRight,
+            std::vector<float> &vDepth) const = 0;
 };
 
 }  // namespace ORB_SLAM2

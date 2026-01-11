@@ -24,6 +24,7 @@
 #include <vector>
 #include <list>
 #include <opencv2/core.hpp>
+#include "KeypointExtractor.h"
 
 
 namespace ORB_SLAM2
@@ -42,7 +43,7 @@ public:
     bool bNoMore;
 };
 
-class ORBextractor
+class ORBextractor : public KeypointExtractor
 {
 public:
     
@@ -56,9 +57,9 @@ public:
     // Compute the ORB features and descriptors on an image.
     // ORB are dispersed on the image using an octree.
     // Mask is ignored in the current implementation.
-    void operator()( cv::InputArray image, cv::InputArray mask,
+    virtual void operator()( cv::InputArray image,
       std::vector<cv::KeyPoint>& keypoints,
-      cv::OutputArray descriptors);
+      cv::OutputArray descriptors) override;
 
     int inline GetLevels(){
         return nlevels;}
@@ -94,7 +95,6 @@ protected:
     void ComputeKeyPointsOld(std::vector<std::vector<cv::KeyPoint> >& allKeypoints);
     std::vector<cv::Point> pattern;
 
-    int nfeatures;
     double scaleFactor;
     int nlevels;
     int iniThFAST;

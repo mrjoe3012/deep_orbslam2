@@ -29,6 +29,7 @@
 #include"Converter.h"
 #include"Map.h"
 #include"Initializer.h"
+#include "ORBStereoMatcher.h"
 
 #include"Optimizer.h"
 #include"PnPsolver.h"
@@ -147,7 +148,7 @@ Tracking::Tracking(System *pSys, ORBVocabulary* pVoc, FrameDrawer *pFrameDrawer,
             mDepthMapFactor = 1.0f/mDepthMapFactor;
     }
 
-    mpStereoMatcher = new StereoMatcher(mpORBextractorLeft, mpORBextractorRight);
+    mpStereoMatcher = new ORBStereoMatcher(mpORBextractorLeft, mpORBextractorRight);
 }
 
 Tracking::~Tracking() {

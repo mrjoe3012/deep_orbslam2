@@ -23,10 +23,10 @@ int main(int argc, char **argv) {
         2000, 1.2,
         8, 20, 7
     );
-    cv::Mat mask, descriptors;
+    cv::Mat descriptors;
     std::vector<cv::KeyPoint> keypoints;
     extractor(
-        img, mask, keypoints, descriptors
+        img, keypoints, descriptors
     );
     std::cout << "Extracted " << keypoints.size() << " keypoints." << std::endl;
     // draw keypoints on the image 

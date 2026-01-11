@@ -248,9 +248,9 @@ void Frame::AssignFeaturesToGrid()
 void Frame::ExtractORB(int flag, const cv::Mat &im)
 {
     if(flag==0)
-        (*mpORBextractorLeft)(im,cv::Mat(),mvKeys,mDescriptors);
+        (*mpORBextractorLeft)(im,mvKeys,mDescriptors);
     else
-        (*mpORBextractorRight)(im,cv::Mat(),mvKeysRight,mDescriptorsRight);
+        (*mpORBextractorRight)(im,mvKeysRight,mDescriptorsRight);
 }
 
 void Frame::SetPose(cv::Mat Tcw)
@@ -456,7 +456,7 @@ void Frame::ComputeImageBounds(const cv::Mat &imLeft)
 void Frame::ComputeStereoMatches()
 {
     pStereoMatcher->ComputeStereoMatches(mvKeys, mvKeysRight, mDescriptors, mDescriptorsRight,
-        mb, mbf, mvScaleFactors, mvInvScaleFactors,
+        mvScaleFactors, mvInvScaleFactors, mb, mbf,
         mvuRight, mvDepth);
 }
 

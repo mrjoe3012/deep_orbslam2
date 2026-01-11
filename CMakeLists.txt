@@ -55,6 +55,8 @@ src/Sim3Solver.cc
 src/Initializer.cc
 src/Viewer.cc
 src/StereoMatcher.cc
+src/ORBStereoMatcher.cc
+src/KeypointExtractor.cc
 )
 
 target_link_libraries(${PROJECT_NAME}
