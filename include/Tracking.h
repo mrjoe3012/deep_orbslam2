@@ -37,6 +37,7 @@
 #include "Initializer.h"
 #include "MapDrawer.h"
 #include "System.h"
+#include "KeypointExtractor.h"
 
 #include <mutex>
 
@@ -158,8 +159,8 @@ protected:
     LoopClosing* mpLoopClosing;
 
     //ORB
-    ORBextractor* mpORBextractorLeft, *mpORBextractorRight;
-    ORBextractor* mpIniORBextractor;
+    KeypointExtractor* mpORBextractorLeft, *mpORBextractorRight;
+    KeypointExtractor* mpIniORBextractor;
 
     //BoW
     ORBVocabulary* mpORBVocabulary;

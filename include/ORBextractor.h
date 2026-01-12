@@ -61,29 +61,27 @@ public:
       std::vector<cv::KeyPoint>& keypoints,
       cv::OutputArray descriptors) override;
 
-    int inline GetLevels(){
+    int inline GetLevels() override {
         return nlevels;}
 
-    float inline GetScaleFactor(){
+    float inline GetScaleFactor() override {
         return scaleFactor;}
 
-    std::vector<float> inline GetScaleFactors(){
+    virtual std::vector<float> inline GetScaleFactors() override {
         return mvScaleFactor;
     }
 
-    std::vector<float> inline GetInverseScaleFactors(){
+    virtual std::vector<float> inline GetInverseScaleFactors() override {
         return mvInvScaleFactor;
     }
 
-    std::vector<float> inline GetScaleSigmaSquares(){
+    virtual std::vector<float> inline GetScaleSigmaSquares() override {
         return mvLevelSigma2;
     }
 
-    std::vector<float> inline GetInverseScaleSigmaSquares(){
+    virtual std::vector<float> inline GetInverseScaleSigmaSquares() override {
         return mvInvLevelSigma2;
     }
-
-    std::vector<cv::Mat> mvImagePyramid;
 
 protected:
 

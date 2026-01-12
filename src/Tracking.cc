@@ -30,6 +30,8 @@
 #include"Map.h"
 #include"Initializer.h"
 #include "ORBStereoMatcher.h"
+#include "SIFTExtractor.h"
+#include "CVStereoMatcher.h"
 
 #include"Optimizer.h"
 #include"PnPsolver.h"
@@ -118,13 +120,28 @@ Tracking::Tracking(System *pSys, ORBVocabulary* pVoc, FrameDrawer *pFrameDrawer,
     int fIniThFAST = fSettings["ORBextractor.iniThFAST"];
     int fMinThFAST = fSettings["ORBextractor.minThFAST"];
 
-    mpORBextractorLeft = new ORBextractor(nFeatures,fScaleFactor,nLevels,fIniThFAST,fMinThFAST);
+    std::string algorithm = fSettings["KeypointExtractor.AlgorithmName"];
 
-    if(sensor==System::STEREO)
-        mpORBextractorRight = new ORBextractor(nFeatures,fScaleFactor,nLevels,fIniThFAST,fMinThFAST);
-
-    if(sensor==System::MONOCULAR)
-        mpIniORBextractor = new ORBextractor(2*nFeatures,fScaleFactor,nLevels,fIniThFAST,fMinThFAST);
+    if (algorithm == "ORB") {
+        mpORBextractorLeft = new ORBextractor(nFeatures,fScaleFactor,nLevels,fIniThFAST,fMinThFAST);
+        if (sensor == System::STEREO) {
+            mpORBextractorRight = new ORBextractor(nFeatures,fScaleFactor,nLevels,fIniThFAST,fMinThFAST);
+        }
+        else if(sensor==System::MONOCULAR) {
+            mpIniORBextractor = new ORBextractor(2*nFeatures,fScaleFactor,nLevels,fIniThFAST,fMinThFAST);
+        }
+        mpIniORBextractor = new SIFTExtractor(2*nFeatures);
+    } else if (algorithm == "SIFT") {
+        mpORBextractorLeft = new SIFTExtractor(nFeatures);
+        if (sensor == System::STEREO) {
+            mpORBextractorRight = new SIFTExtractor(nFeatures);
+        } else if (sensor == System::MONOCULAR) {
+            mpIniORBextractor = new SIFTExtractor(2*nFeatures);
+        }
+    } else {
+        throw std::runtime_error("Invalid value for KeypointExtractor.AlgorithmName!" 
+        " Value was '" + algorithm + "'");
+    }
 
     cout << endl  << "ORB Extractor Parameters: " << endl;
     cout << "- Number of Features: " << nFeatures << endl;
@@ -148,7 +165,11 @@ Tracking::Tracking(System *pSys, ORBVocabulary* pVoc, FrameDrawer *pFrameDrawer,
             mDepthMapFactor = 1.0f/mDepthMapFactor;
     }
 
-    mpStereoMatcher = new ORBStereoMatcher(mpORBextractorLeft, mpORBextractorRight);
+    if (algorithm == "ORB") {
+        mpStereoMatcher = new ORBStereoMatcher(static_cast<ORBextractor*>(mpORBextractorLeft), static_cast<ORBextractor*>(mpORBextractorRight));
+    } else {
+        mpStereoMatcher = new CVStereoMatcher();
+    }
 }
 
 Tracking::~Tracking() {

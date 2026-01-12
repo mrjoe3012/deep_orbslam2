@@ -17,6 +17,10 @@ public:
             const std::vector<float> &invScaleFactors, float mb, float mbf,
             std::vector<float> &vuRight,
             std::vector<float> &vDepth) const = 0;
+    
+protected:
+    void OutlierRejection(std::vector<std::pair<float, int>>& vDistIdx,
+        std::vector<float>& vuRight, std::vector<float>& vDepth) const;
 };
 
 }  // namespace ORB_SLAM2

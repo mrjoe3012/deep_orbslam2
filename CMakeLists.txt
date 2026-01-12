@@ -57,6 +57,8 @@ src/Viewer.cc
 src/StereoMatcher.cc
 src/ORBStereoMatcher.cc
 src/KeypointExtractor.cc
+src/SIFTExtractor.cc
+src/CVStereoMatcher.cc
 )
 
 target_link_libraries(${PROJECT_NAME}

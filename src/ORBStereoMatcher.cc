@@ -53,7 +53,7 @@ std::vector<float> &vuRight, std::vector<float> &vDepth) const {
     const float maxD = mbf / minZ;
 
     // For each left keypoint search a match in the right image
-    vector<pair<int, int> > vDistIdx;
+    vector<pair<float, int> > vDistIdx;
     vDistIdx.reserve(Nl);
 
     for(int iL=0; iL<Nl; iL++)
@@ -178,25 +178,12 @@ std::vector<float> &vuRight, std::vector<float> &vDepth) const {
                 }
                 vDepth[iL]=mbf/disparity;
                 vuRight[iL] = bestuR;
-                vDistIdx.push_back(pair<int,int>(bestDist,iL));
+                vDistIdx.push_back(pair<float,int>((float)bestDist,iL));
             }
         }
     }
 
-    sort(vDistIdx.begin(),vDistIdx.end());
-    const float median = vDistIdx[vDistIdx.size()/2].first;
-    const float thDist = 1.5f*1.4f*median;
-
-    for(int i=vDistIdx.size()-1;i>=0;i--)
-    {
-        if(vDistIdx[i].first<thDist)
-            break;
-        else
-        {
-            vuRight[vDistIdx[i].second]=-1;
-            vDepth[vDistIdx[i].second]=-1;
-        }
-    }
+    OutlierRejection(vDistIdx, vuRight, vDepth);
 }
 
 } // ORB_SLAM2 
