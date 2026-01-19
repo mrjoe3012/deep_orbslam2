@@ -19,8 +19,8 @@
 */
 
 
-#ifndef ORBMATCHER_H
-#define ORBMATCHER_H
+#ifndef KP_MATCHER_H_
+#define KP_MATCHER_H_
 
 #include<vector>
 #include<opencv2/core/core.hpp>
@@ -34,14 +34,12 @@
 namespace ORB_SLAM2
 {
 
-class ORBmatcher
+class KPMatcher
 {    
 public:
 
-    ORBmatcher(float nnratio=0.6, bool checkOri=true);
-
-    // Computes the Hamming distance between two ORB descriptors
-    static int DescriptorDistance(const cv::Mat &a, const cv::Mat &b);
+    KPMatcher(const BaseVocabulary *pVocab, float nnratio=0.6, bool checkOri=true);
+    virtual ~KPMatcher() = default;
 
     // Search matches between Frame keypoints and projected MapPoints. Returns number of matches
     // Used to track the local map (Tracking)
@@ -82,12 +80,12 @@ public:
     // Project MapPoints into KeyFrame using a given Sim3 and search for duplicated MapPoints.
     int Fuse(KeyFrame* pKF, cv::Mat Scw, const std::vector<MapPoint*> &vpPoints, float th, vector<MapPoint *> &vpReplacePoint);
 
-public:
+    virtual float getThLow() const = 0;
+    virtual float getThHigh() const = 0;
+    virtual int getHistoLen() const = 0;
 
-    static const int TH_LOW;
-    static const int TH_HIGH;
-    static const int HISTO_LENGTH;
-
+private:
+    const BaseVocabulary *mpVocab;
 
 protected:
 
@@ -103,4 +101,4 @@ protected:
 
 }// namespace ORB_SLAM
 
-#endif // ORBMATCHER_H
+#endif // KP_MATCHER_H_

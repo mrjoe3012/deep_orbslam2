@@ -2,7 +2,8 @@
 
 namespace ORB_SLAM2 {
 
-KeypointExtractor::KeypointExtractor(int nfeatures) : nfeatures(nfeatures) {
+KeypointExtractor::KeypointExtractor(const ExtractorParameters *pParams)
+: nfeatures(pParams->nFeatures) {
 
 }
 

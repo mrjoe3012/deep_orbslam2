@@ -30,6 +30,13 @@
 namespace ORB_SLAM2
 {
 
+struct ORBParameters : public ExtractorParameters {
+    float scaleFactor;
+    int nLevels;
+    int iniThFAST;
+    int minThFAST;
+};
+
 class ExtractorNode
 {
 public:
@@ -49,8 +56,7 @@ public:
     
     enum {HARRIS_SCORE=0, FAST_SCORE=1 };
 
-    ORBextractor(int nfeatures, float scaleFactor, int nlevels,
-                 int iniThFAST, int minThFAST);
+    ORBextractor(const ORBParameters *pParams);
 
     ~ORBextractor(){}
 

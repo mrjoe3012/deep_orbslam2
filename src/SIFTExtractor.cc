@@ -5,8 +5,8 @@
 
 namespace ORB_SLAM2 {
 
-SIFTExtractor::SIFTExtractor(int nfeatures)
-: KeypointExtractor(nfeatures) {
+SIFTExtractor::SIFTExtractor(const SIFTParameters *pParams)
+: KeypointExtractor(pParams) {
 
 }
 

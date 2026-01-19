@@ -5,9 +5,14 @@
 
 namespace ORB_SLAM2 {
 
+struct ExtractorParameters {
+    virtual ~ExtractorParameters() = default;
+    int nFeatures;
+};
+
 class KeypointExtractor {
 public:
-    KeypointExtractor(int nfeatures);
+    KeypointExtractor(const ExtractorParameters *pParams);
     virtual ~KeypointExtractor() = default;
     virtual void operator()(cv::InputArray image, std::vector<cv::KeyPoint>& keypoints,
         cv::OutputArray descriptors) = 0;

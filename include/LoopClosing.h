@@ -51,7 +51,8 @@ public:
 
 public:
 
-    LoopClosing(Map* pMap, KeyFrameDatabase* pDB, ORBVocabulary* pVoc,const bool bFixScale);
+    LoopClosing(Map* pMap, KeyFrameDatabase* pDB, BaseVocabulary* pVoc,const bool bFixScale,
+        const std::string &algName);
 
     void SetTracker(Tracking* pTracker);
 
@@ -108,7 +109,7 @@ protected:
     Tracking* mpTracker;
 
     KeyFrameDatabase* mpKeyFrameDB;
-    ORBVocabulary* mpORBVocabulary;
+    BaseVocabulary* mpORBVocabulary;
 
     LocalMapping *mpLocalMapper;
 
@@ -144,6 +145,8 @@ protected:
 
 
     bool mnFullBAIdx;
+
+    std::string malgName;
 };
 
 } //namespace ORB_SLAM

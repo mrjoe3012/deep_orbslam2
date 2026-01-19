@@ -39,8 +39,8 @@ class Frame;
 class MapPoint
 {
 public:
-    MapPoint(const cv::Mat &Pos, KeyFrame* pRefKF, Map* pMap);
-    MapPoint(const cv::Mat &Pos,  Map* pMap, Frame* pFrame, const int &idxF);
+    MapPoint(const cv::Mat &Pos, KeyFrame* pRefKF, Map* pMap, const BaseVocabulary *pVocab);
+    MapPoint(const cv::Mat &Pos,  Map* pMap, Frame* pFrame, const int &idxF, const BaseVocabulary *pVocab);
 
     void SetWorldPos(const cv::Mat &Pos);
     cv::Mat GetWorldPos();
@@ -145,6 +145,8 @@ protected:
 
      std::mutex mMutexPos;
      std::mutex mMutexFeatures;
+
+     const BaseVocabulary *mpVocab;
 };
 
 } //namespace ORB_SLAM

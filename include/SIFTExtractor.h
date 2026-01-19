@@ -5,9 +5,12 @@
 
 namespace ORB_SLAM2 {
 
+struct SIFTParameters : public ExtractorParameters{
+};
+
 class SIFTExtractor : public KeypointExtractor {
 public:
-    SIFTExtractor(int nfeatures);
+    SIFTExtractor(const SIFTParameters *pParams);
     virtual ~SIFTExtractor() = default;
 
     virtual void operator()(cv::InputArray img,

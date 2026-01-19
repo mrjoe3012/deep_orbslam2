@@ -40,7 +40,7 @@ src/Tracking.cc
 src/LocalMapping.cc
 src/LoopClosing.cc
 src/ORBextractor.cc
-src/ORBmatcher.cc
+src/KPMatcher.cc
 src/FrameDrawer.cc
 src/Converter.cc
 src/MapPoint.cc
@@ -59,6 +59,9 @@ src/ORBStereoMatcher.cc
 src/KeypointExtractor.cc
 src/SIFTExtractor.cc
 src/CVStereoMatcher.cc
+src/Factory.cc
+src/ORBMatcher.cc
+src/SIFTMatcher.cc
 )
 
 target_link_libraries(${PROJECT_NAME}
@@ -104,6 +107,12 @@ target_link_libraries(mono_euroc ${PROJECT_NAME})
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/Examples)
 
-add_executable(orb_features
-Examples/orb_features.cc)
-target_link_libraries(orb_features ${PROJECT_NAME})
+add_executable(extract_features
+Examples/extract_features.cc)
+target_link_libraries(extract_features ${PROJECT_NAME})
+
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/Examples)
+
+add_executable(vocabulary
+Examples/vocabulary.cc)
+target_link_libraries(vocabulary ${PROJECT_NAME})

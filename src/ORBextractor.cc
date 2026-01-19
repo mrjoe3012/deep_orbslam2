@@ -407,11 +407,12 @@ static int bit_pattern_31_[256*4] =
     -1,-6, 0,-11/*mean (0.127148), correlation (0.547401)*/
 };
 
-ORBextractor::ORBextractor(int _nfeatures, float _scaleFactor, int _nlevels,
-         int _iniThFAST, int _minThFAST):
-    KeypointExtractor(_nfeatures), scaleFactor(_scaleFactor), nlevels(_nlevels),
-    iniThFAST(_iniThFAST), minThFAST(_minThFAST)
+ORBextractor::ORBextractor(const ORBParameters *pParams) : KeypointExtractor(pParams)
 {
+    scaleFactor = pParams->scaleFactor;
+    nlevels = pParams->nLevels;
+    iniThFAST = pParams->iniThFAST;
+    minThFAST = pParams->minThFAST;
     mvScaleFactor.resize(nlevels);
     mvLevelSigma2.resize(nlevels);
     mvScaleFactor[0]=1.0f;

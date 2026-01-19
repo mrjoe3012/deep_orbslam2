@@ -1,13 +1,13 @@
 #include "StereoMatcher.h"
 #include "ORBStereoMatcher.h"
-#include "ORBmatcher.h"
+#include "ORBMatcher.h"
 #include "ORBextractor.h"
+#include "Thirdparty/DBoW2/DBoW2/FORB.h"
 
 namespace ORB_SLAM2 {
 
 ORBStereoMatcher::ORBStereoMatcher(const ORBextractor *pExtLeft, const ORBextractor *pExtRight)
 : mpExtractorLeft(pExtLeft), mpExtractorRight(pExtRight) {
-
 }
 
 void ORBStereoMatcher::ComputeStereoMatches(const std::vector<cv::KeyPoint>& kpLeft,
@@ -23,7 +23,7 @@ std::vector<float> &vuRight, std::vector<float> &vDepth) const {
     vuRight = std::vector<float>(Nl,-1.0f);
     vDepth = std::vector<float>(Nl,-1.0f);
 
-    const int thOrbDist = (ORBmatcher::TH_HIGH+ORBmatcher::TH_LOW)/2;
+    const int thOrbDist = (ORBMatcher::TH_HIGH+ORBMatcher::TH_LOW)/2;
 
     const int nRows = mpExtractorLeft->mvImagePyramid[0].rows;
 
@@ -76,7 +76,7 @@ std::vector<float> &vuRight, std::vector<float> &vDepth) const {
             continue;
         }
 
-        int bestDist = ORBmatcher::TH_HIGH;
+        int bestDist = ORBMatcher::TH_HIGH;
         size_t bestIdxR = 0;
 
         const cv::Mat &dL = descLeft.row(iL);
@@ -96,7 +96,7 @@ std::vector<float> &vuRight, std::vector<float> &vDepth) const {
             if(uR>=minU && uR<=maxU)
             {
                 const cv::Mat &dR = descRight.row(iR);
-                const int dist = ORBmatcher::DescriptorDistance(dL,dR);
+                const int dist = DBoW2::FORB::distance(dL, dR);
 
                 if(dist<bestDist)
                 {

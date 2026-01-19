@@ -24,7 +24,6 @@
 #include<opencv2/core/core.hpp>
 #include<opencv2/features2d/features2d.hpp>
 
-#include"ORBmatcher.h"
 #include"FrameDrawer.h"
 #include"Converter.h"
 #include"Map.h"
@@ -32,6 +31,8 @@
 #include "ORBStereoMatcher.h"
 #include "SIFTExtractor.h"
 #include "CVStereoMatcher.h"
+#include "Factory.h"
+#include "KPMatcher.h"
 
 #include"Optimizer.h"
 #include"PnPsolver.h"
@@ -47,7 +48,7 @@ using namespace std;
 namespace ORB_SLAM2
 {
 
-Tracking::Tracking(System *pSys, ORBVocabulary* pVoc, FrameDrawer *pFrameDrawer, MapDrawer *pMapDrawer, Map *pMap, KeyFrameDatabase* pKFDB, const string &strSettingPath, const int sensor):
+Tracking::Tracking(System *pSys, BaseVocabulary* pVoc, FrameDrawer *pFrameDrawer, MapDrawer *pMapDrawer, Map *pMap, KeyFrameDatabase* pKFDB, const string &strSettingPath, const int sensor):
     mState(NO_IMAGES_YET), mSensor(sensor), mbOnlyTracking(false), mbVO(false), mpORBVocabulary(pVoc),
     mpKeyFrameDB(pKFDB), mpInitializer(static_cast<Initializer*>(NULL)), mpSystem(pSys), mpViewer(NULL),
     mpFrameDrawer(pFrameDrawer), mpMapDrawer(pMapDrawer), mpMap(pMap), mnLastRelocFrameId(0)
@@ -121,26 +122,28 @@ Tracking::Tracking(System *pSys, ORBVocabulary* pVoc, FrameDrawer *pFrameDrawer,
     int fMinThFAST = fSettings["ORBextractor.minThFAST"];
 
     std::string algorithm = fSettings["KeypointExtractor.AlgorithmName"];
+    malgName = algorithm;
 
-    if (algorithm == "ORB") {
-        mpORBextractorLeft = new ORBextractor(nFeatures,fScaleFactor,nLevels,fIniThFAST,fMinThFAST);
-        if (sensor == System::STEREO) {
-            mpORBextractorRight = new ORBextractor(nFeatures,fScaleFactor,nLevels,fIniThFAST,fMinThFAST);
-        }
-        else if(sensor==System::MONOCULAR) {
-            mpIniORBextractor = new ORBextractor(2*nFeatures,fScaleFactor,nLevels,fIniThFAST,fMinThFAST);
-        }
-        mpIniORBextractor = new SIFTExtractor(2*nFeatures);
-    } else if (algorithm == "SIFT") {
-        mpORBextractorLeft = new SIFTExtractor(nFeatures);
-        if (sensor == System::STEREO) {
-            mpORBextractorRight = new SIFTExtractor(nFeatures);
-        } else if (sensor == System::MONOCULAR) {
-            mpIniORBextractor = new SIFTExtractor(2*nFeatures);
-        }
-    } else {
-        throw std::runtime_error("Invalid value for KeypointExtractor.AlgorithmName!" 
-        " Value was '" + algorithm + "'");
+    ORBParameters orbParams;
+    SIFTParameters siftParams;
+
+    orbParams.nFeatures = siftParams.nFeatures = nFeatures;
+    orbParams.scaleFactor = fScaleFactor;
+    orbParams.nLevels = nLevels;
+    orbParams.iniThFAST = fIniThFAST;
+    orbParams.minThFAST = fMinThFAST;
+
+    mpORBextractorLeft = Factory::createExtractor(
+        algorithm, &orbParams, &siftParams
+    );
+    if (sensor == System::STEREO) {
+        mpORBextractorRight = Factory::createExtractor(
+            algorithm, &orbParams, &siftParams
+        );
+    } else if (sensor == System::MONOCULAR) {
+        mpIniORBextractor = Factory::createExtractor(
+            algorithm, &orbParams, &siftParams
+        );
     }
 
     cout << endl  << "ORB Extractor Parameters: " << endl;
@@ -165,10 +168,8 @@ Tracking::Tracking(System *pSys, ORBVocabulary* pVoc, FrameDrawer *pFrameDrawer,
             mDepthMapFactor = 1.0f/mDepthMapFactor;
     }
 
-    if (algorithm == "ORB") {
-        mpStereoMatcher = new ORBStereoMatcher(static_cast<ORBextractor*>(mpORBextractorLeft), static_cast<ORBextractor*>(mpORBextractorRight));
-    } else {
-        mpStereoMatcher = new CVStereoMatcher();
+    if (sensor == System::STEREO) {
+        mpStereoMatcher = Factory::createStereoMatcher(algorithm, mpORBextractorLeft, mpORBextractorRight);
     }
 }
 
@@ -554,7 +555,7 @@ void Tracking::StereoInitialization()
             if(z>0)
             {
                 cv::Mat x3D = mCurrentFrame.UnprojectStereo(i);
-                MapPoint* pNewMP = new MapPoint(x3D,pKFini,mpMap);
+                MapPoint* pNewMP = new MapPoint(x3D,pKFini,mpMap, mpORBVocabulary);
                 pNewMP->AddObservation(pKFini,i);
                 pKFini->AddMapPoint(pNewMP,i);
                 pNewMP->ComputeDistinctiveDescriptors();
@@ -624,8 +625,8 @@ void Tracking::MonocularInitialization()
         }
 
         // Find correspondences
-        ORBmatcher matcher(0.9,true);
-        int nmatches = matcher.SearchForInitialization(mInitialFrame,mCurrentFrame,mvbPrevMatched,mvIniMatches,100);
+        std::unique_ptr<KPMatcher> pMatcher(Factory::createMatcher(malgName, mpORBVocabulary, 0.9, true));
+        int nmatches = pMatcher->SearchForInitialization(mInitialFrame,mCurrentFrame,mvbPrevMatched,mvIniMatches,100);
 
         // Check if there are enough correspondences
         if(nmatches<100)
@@ -685,7 +686,7 @@ void Tracking::CreateInitialMapMonocular()
         //Create MapPoint.
         cv::Mat worldPos(mvIniP3D[i]);
 
-        MapPoint* pMP = new MapPoint(worldPos,pKFcur,mpMap);
+        MapPoint* pMP = new MapPoint(worldPos,pKFcur,mpMap,mpORBVocabulary);
 
         pKFini->AddMapPoint(pMP,i);
         pKFcur->AddMapPoint(pMP,mvIniMatches[i]);
@@ -789,10 +790,11 @@ bool Tracking::TrackReferenceKeyFrame()
 
     // We perform first an ORB matching with the reference keyframe
     // If enough matches are found we setup a PnP solver
-    ORBmatcher matcher(0.7,true);
+    std::unique_ptr<KPMatcher> pMatcher(Factory::createMatcher(malgName, mpORBVocabulary,
+        0.7, true));
     vector<MapPoint*> vpMapPointMatches;
 
-    int nmatches = matcher.SearchByBoW(mpReferenceKF,mCurrentFrame,vpMapPointMatches);
+    int nmatches = pMatcher->SearchByBoW(mpReferenceKF,mCurrentFrame,vpMapPointMatches);
 
     if(nmatches<15)
         return false;
@@ -875,7 +877,7 @@ void Tracking::UpdateLastFrame()
         if(bCreateNew)
         {
             cv::Mat x3D = mLastFrame.UnprojectStereo(i);
-            MapPoint* pNewMP = new MapPoint(x3D,mpMap,&mLastFrame,i);
+            MapPoint* pNewMP = new MapPoint(x3D,mpMap,&mLastFrame,i,mpORBVocabulary);
 
             mLastFrame.mvpMapPoints[i]=pNewMP;
 
@@ -894,7 +896,9 @@ void Tracking::UpdateLastFrame()
 
 bool Tracking::TrackWithMotionModel()
 {
-    ORBmatcher matcher(0.9,true);
+    std::unique_ptr<KPMatcher> pMatcher(Factory::createMatcher(
+        malgName, mpORBVocabulary, 0.9, true
+    ));
 
     // Update last frame pose according to its reference keyframe
     // Create "visual odometry" points if in Localization Mode
@@ -910,13 +914,13 @@ bool Tracking::TrackWithMotionModel()
         th=15;
     else
         th=7;
-    int nmatches = matcher.SearchByProjection(mCurrentFrame,mLastFrame,th,mSensor==System::MONOCULAR);
+    int nmatches = pMatcher->SearchByProjection(mCurrentFrame,mLastFrame,th,mSensor==System::MONOCULAR);
 
     // If few matches, uses a wider window search
     if(nmatches<20)
     {
         fill(mCurrentFrame.mvpMapPoints.begin(),mCurrentFrame.mvpMapPoints.end(),static_cast<MapPoint*>(NULL));
-        nmatches = matcher.SearchByProjection(mCurrentFrame,mLastFrame,2*th,mSensor==System::MONOCULAR);
+        nmatches = pMatcher->SearchByProjection(mCurrentFrame,mLastFrame,2*th,mSensor==System::MONOCULAR);
     }
 
     if(nmatches<20)
@@ -1139,7 +1143,7 @@ void Tracking::CreateNewKeyFrame()
                 if(bCreateNew)
                 {
                     cv::Mat x3D = mCurrentFrame.UnprojectStereo(i);
-                    MapPoint* pNewMP = new MapPoint(x3D,pKF,mpMap);
+                    MapPoint* pNewMP = new MapPoint(x3D,pKF,mpMap,mpORBVocabulary);
                     pNewMP->AddObservation(pKF,i);
                     pKF->AddMapPoint(pNewMP,i);
                     pNewMP->ComputeDistinctiveDescriptors();
@@ -1209,14 +1213,16 @@ void Tracking::SearchLocalPoints()
 
     if(nToMatch>0)
     {
-        ORBmatcher matcher(0.8);
+        std::unique_ptr<KPMatcher> pMatcher(Factory::createMatcher(
+            malgName, mpORBVocabulary, 0.8, true
+        ));
         int th = 1;
         if(mSensor==System::RGBD)
             th=3;
         // If the camera has been relocalised recently, perform a coarser search
         if(mCurrentFrame.mnId<mnLastRelocFrameId+2)
             th=5;
-        matcher.SearchByProjection(mCurrentFrame,mvpLocalMapPoints,th);
+        pMatcher->SearchByProjection(mCurrentFrame,mvpLocalMapPoints,th);
     }
 }
 
@@ -1382,7 +1388,9 @@ bool Tracking::Relocalization()
 
     // We perform first an ORB matching with each candidate
     // If enough matches are found we setup a PnP solver
-    ORBmatcher matcher(0.75,true);
+    std::unique_ptr<KPMatcher> pMatcher(Factory::createMatcher(
+        malgName, mpORBVocabulary, 0.75, true
+    ));
 
     vector<PnPsolver*> vpPnPsolvers;
     vpPnPsolvers.resize(nKFs);
@@ -1402,7 +1410,7 @@ bool Tracking::Relocalization()
             vbDiscarded[i] = true;
         else
         {
-            int nmatches = matcher.SearchByBoW(pKF,mCurrentFrame,vvpMapPointMatches[i]);
+            int nmatches = pMatcher->SearchByBoW(pKF,mCurrentFrame,vvpMapPointMatches[i]);
             if(nmatches<15)
             {
                 vbDiscarded[i] = true;
@@ -1421,7 +1429,9 @@ bool Tracking::Relocalization()
     // Alternatively perform some iterations of P4P RANSAC
     // Until we found a camera pose supported by enough inliers
     bool bMatch = false;
-    ORBmatcher matcher2(0.9,true);
+    std::unique_ptr<KPMatcher> pMatcher2(Factory::createMatcher(
+        malgName, mpORBVocabulary, 0.9, true
+    ));
 
     while(nCandidates>0 && !bMatch)
     {
@@ -1477,7 +1487,7 @@ bool Tracking::Relocalization()
                 // If few inliers, search by projection in a coarse window and optimize again
                 if(nGood<50)
                 {
-                    int nadditional =matcher2.SearchByProjection(mCurrentFrame,vpCandidateKFs[i],sFound,10,100);
+                    int nadditional = pMatcher2->SearchByProjection(mCurrentFrame,vpCandidateKFs[i],sFound,10,100);
 
                     if(nadditional+nGood>=50)
                     {
@@ -1491,7 +1501,7 @@ bool Tracking::Relocalization()
                             for(int ip =0; ip<mCurrentFrame.N; ip++)
                                 if(mCurrentFrame.mvpMapPoints[ip])
                                     sFound.insert(mCurrentFrame.mvpMapPoints[ip]);
-                            nadditional =matcher2.SearchByProjection(mCurrentFrame,vpCandidateKFs[i],sFound,3,64);
+                            nadditional = pMatcher->SearchByProjection(mCurrentFrame,vpCandidateKFs[i],sFound,3,64);
 
                             // Final optimization
                             if(nGood+nadditional>=50)

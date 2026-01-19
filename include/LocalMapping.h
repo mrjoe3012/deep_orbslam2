@@ -36,11 +36,13 @@ namespace ORB_SLAM2
 class Tracking;
 class LoopClosing;
 class Map;
+class BaseVocabulary;
 
 class LocalMapping
 {
 public:
-    LocalMapping(Map* pMap, const float bMonocular);
+    LocalMapping(Map* pMap, const float bMonocular, const BaseVocabulary *pVocab,
+        const std::string &algName);
 
     void SetLoopCloser(LoopClosing* pLoopCloser);
 
@@ -121,6 +123,9 @@ protected:
 
     bool mbAcceptKeyFrames;
     std::mutex mMutexAccept;
+
+    const BaseVocabulary *mpVocab;
+    std::string malgName;
 };
 
 } //namespace ORB_SLAM

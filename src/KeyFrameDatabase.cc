@@ -30,10 +30,10 @@ using namespace std;
 namespace ORB_SLAM2
 {
 
-KeyFrameDatabase::KeyFrameDatabase (const ORBVocabulary &voc):
-    mpVoc(&voc)
+KeyFrameDatabase::KeyFrameDatabase(const BaseVocabulary *pVoc):
+    mpVoc(pVoc)
 {
-    mvInvertedFile.resize(voc.size());
+    mvInvertedFile.resize(mpVoc->size());
 }
 
 
@@ -104,6 +104,8 @@ vector<KeyFrame*> KeyFrameDatabase::DetectLoopCandidates(KeyFrame* pKF, float mi
         }
     }
 
+    std::printf("Found %zu keyframes sharing a word with the current one.\n", lKFsSharingWords.size());
+
     if(lKFsSharingWords.empty())
         return vector<KeyFrame*>();
 
@@ -117,11 +119,15 @@ vector<KeyFrame*> KeyFrameDatabase::DetectLoopCandidates(KeyFrame* pKF, float mi
             maxCommonWords=(*lit)->mnLoopWords;
     }
 
+    std::printf("Maximum shared words: %d\n", maxCommonWords);
+
     int minCommonWords = maxCommonWords*0.8f;
+    std::printf("Shared words threshold: %d\n", minCommonWords);
 
     int nscores=0;
 
     // Compute similarity score. Retain the matches whose score is higher than minScore
+    float tempMax = -1;
     for(list<KeyFrame*>::iterator lit=lKFsSharingWords.begin(), lend= lKFsSharingWords.end(); lit!=lend; lit++)
     {
         KeyFrame* pKFi = *lit;
@@ -135,8 +141,15 @@ vector<KeyFrame*> KeyFrameDatabase::DetectLoopCandidates(KeyFrame* pKF, float mi
             pKFi->mLoopScore = si;
             if(si>=minScore)
                 lScoreAndMatch.push_back(make_pair(si,pKFi));
+            if (si > tempMax) {
+                tempMax = si;
+            }
         }
     }
+
+    std::printf("Number of keyframes found with sufficient socre: %zu\n", lScoreAndMatch.size());
+    std::printf("Best keyframe score: %f\n", tempMax);
+    std::printf("Minimum required keyframe score: %f\n", minScore);
 
     if(lScoreAndMatch.empty())
         return vector<KeyFrame*>();
@@ -192,6 +205,7 @@ vector<KeyFrame*> KeyFrameDatabase::DetectLoopCandidates(KeyFrame* pKF, float mi
         }
     }
 
+    std::printf("Total of %zu candidates have score > 0.75*bestAccScore=%f\n", vpLoopCandidates.size(), minScoreToRetain);
 
     return vpLoopCandidates;
 }

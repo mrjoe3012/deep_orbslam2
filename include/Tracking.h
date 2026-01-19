@@ -56,7 +56,7 @@ class Tracking
 {  
 
 public:
-    Tracking(System* pSys, ORBVocabulary* pVoc, FrameDrawer* pFrameDrawer, MapDrawer* pMapDrawer, Map* pMap,
+    Tracking(System* pSys, BaseVocabulary* pVoc, FrameDrawer* pFrameDrawer, MapDrawer* pMapDrawer, Map* pMap,
              KeyFrameDatabase* pKFDB, const string &strSettingPath, const int sensor);
 
     ~Tracking();
@@ -163,7 +163,7 @@ protected:
     KeypointExtractor* mpIniORBextractor;
 
     //BoW
-    ORBVocabulary* mpORBVocabulary;
+    BaseVocabulary* mpORBVocabulary;
     KeyFrameDatabase* mpKeyFrameDB;
 
     // Initalization (only for monocular)
@@ -221,6 +221,8 @@ protected:
 
     // implementation of stereo matching algorithm (either ORB or generic)
     const StereoMatcher *mpStereoMatcher = 0;
+
+    std::string malgName;
 };
 
 } //namespace ORB_SLAM
