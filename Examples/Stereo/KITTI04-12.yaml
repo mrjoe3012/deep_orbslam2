@@ -67,4 +67,6 @@ Viewer.ViewpointF: 2000
 #--------------------------------------------------------------------------------------------
 # Keypoint Extractor
 #--------------------------------------------------------------------------------------------
-KeypointExtractor.AlgorithmName: "ORB"  # ORB, SIFT, Superpoint, R2D2, SiLK
+KeypointExtractor.SocketPath: "/tmp/orbslam2_socket"
+KeypointExtractor.PythonPath: "/source/nn_detectors/.venv/bin/python3"
+KeypointExtractor.PythonServerScriptPath: "/source/nn_detectors/main.py"

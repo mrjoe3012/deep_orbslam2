@@ -24,6 +24,7 @@
 
 #include<string>
 #include<thread>
+#include <utility>
 #include<opencv2/core/core.hpp>
 
 #include "Tracking.h"
@@ -35,6 +36,7 @@
 #include "KeyFrameDatabase.h"
 #include "BaseVocabulary.h"
 #include "Viewer.h"
+#include "ExperimentLogger.h"
 
 namespace ORB_SLAM2
 {
@@ -57,9 +59,42 @@ public:
     };
 
 public:
+    class CameraTrajectoryIterator {
+    public:
+        using iterator_category = std::forward_iterator_tag;
+        using value_type = std::pair<double, cv::Mat>;
+        using difference_type = std::ptrdiff_t;
+        using pointer = cv::Mat*;
+        using reference = cv::Mat&;
+
+        CameraTrajectoryIterator(const System * system);
+
+        value_type operator*() const;
+        CameraTrajectoryIterator& operator++();
+        bool operator!= (const CameraTrajectoryIterator &other) const {
+            return other.system != system || mlit != other.mlit;
+        }
+        static CameraTrajectoryIterator endIterator(const System *system);
+    private:
+        const System *system;
+        std::vector<KeyFrame*> mvpKFs;
+        std::list<KeyFrame*>::iterator mlRit;
+        std::list<double>::iterator mlT;
+        std::list<bool>::iterator mlbL;
+        std::list<cv::Mat>::iterator mlit, mlend;
+        const KeyFrame *mpKf;
+        cv::Mat mTwo;
+        cv::Mat mTcw;
+        double mt;
+
+        void updateTransform();
+    };
+
+    CameraTrajectoryIterator cameraTrajectoryBegin() const;
+    CameraTrajectoryIterator cameraTrajectoryEnd() const;
 
     // Initialize the SLAM system. It launches the Local Mapping, Loop Closing and Viewer threads.
-    System(const string &strVocFile, const string &strSettingsFile, const eSensor sensor, const bool bUseViewer = true);
+    System(const string &strVocFile, const string &strSettingsFile, const eSensor sensor, const std::string &algorithm, const bool bUseViewer = true);
 
     // Proccess the given stereo frame. Images must be synchronized and rectified.
     // Input images: RGB (CV_8UC3) or grayscale (CV_8U). RGB is converted to grayscale.
@@ -122,7 +157,10 @@ public:
     std::vector<MapPoint*> GetTrackedMapPoints();
     std::vector<cv::KeyPoint> GetTrackedKeyPointsUn();
 
+    void saveExperimentCsv(const std::string directory = ".") const;
+
 private:
+    ExperimentLogger mExperimentLogger;
 
     // Input sensor
     eSensor mSensor;

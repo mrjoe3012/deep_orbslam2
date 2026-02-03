@@ -39,10 +39,11 @@ namespace ORB_SLAM2
 {
 
 LoopClosing::LoopClosing(Map *pMap, KeyFrameDatabase *pDB, BaseVocabulary *pVoc, const bool bFixScale,
-    const std::string &algName):
+    const std::string &algName, ExperimentLogger &experimentLogger):
     mbResetRequested(false), mbFinishRequested(false), mbFinished(true), mpMap(pMap),
     mpKeyFrameDB(pDB), mpORBVocabulary(pVoc), mpMatchedKF(NULL), mLastLoopKFid(0), mbRunningGBA(false), mbFinishedGBA(true),
-    mbStopGBA(false), mpThreadGBA(NULL), mbFixScale(bFixScale), mnFullBAIdx(0), malgName(algName)
+    mbStopGBA(false), mpThreadGBA(NULL), mbFixScale(bFixScale), mnFullBAIdx(0), malgName(algName),
+    experimentLogger(experimentLogger)
 {
     mnCovisibilityConsistencyTh = 3;
 }
@@ -433,6 +434,7 @@ void LoopClosing::CorrectLoop()
 
     // Ensure current keyframe is updated
     mpCurrentKF->UpdateConnections();
+    experimentLogger.setLoopClosureDetected(mpCurrentKF->mnFrameId, true);
 
     // Retrive keyframes connected to the current keyframe and compute corrected Sim3 pose by propagation
     mvpCurrentConnectedKFs = mpCurrentKF->GetVectorCovisibleKeyFrames();

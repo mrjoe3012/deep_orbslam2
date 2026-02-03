@@ -48,10 +48,10 @@ using namespace std;
 namespace ORB_SLAM2
 {
 
-Tracking::Tracking(System *pSys, BaseVocabulary* pVoc, FrameDrawer *pFrameDrawer, MapDrawer *pMapDrawer, Map *pMap, KeyFrameDatabase* pKFDB, const string &strSettingPath, const int sensor):
+Tracking::Tracking(System *pSys, BaseVocabulary* pVoc, FrameDrawer *pFrameDrawer, MapDrawer *pMapDrawer, Map *pMap, KeyFrameDatabase* pKFDB, const string &strSettingPath, const int sensor, const std::string &algorithmName, ExperimentLogger &experimentLogger):
     mState(NO_IMAGES_YET), mSensor(sensor), mbOnlyTracking(false), mbVO(false), mpORBVocabulary(pVoc),
     mpKeyFrameDB(pKFDB), mpInitializer(static_cast<Initializer*>(NULL)), mpSystem(pSys), mpViewer(NULL),
-    mpFrameDrawer(pFrameDrawer), mpMapDrawer(pMapDrawer), mpMap(pMap), mnLastRelocFrameId(0)
+    mpFrameDrawer(pFrameDrawer), mpMapDrawer(pMapDrawer), mpMap(pMap), mnLastRelocFrameId(0), experimentLogger(experimentLogger)
 {
     // Load camera parameters from settings file
 
@@ -121,28 +121,32 @@ Tracking::Tracking(System *pSys, BaseVocabulary* pVoc, FrameDrawer *pFrameDrawer
     int fIniThFAST = fSettings["ORBextractor.iniThFAST"];
     int fMinThFAST = fSettings["ORBextractor.minThFAST"];
 
-    std::string algorithm = fSettings["KeypointExtractor.AlgorithmName"];
-    malgName = algorithm;
+    malgName = algorithmName;
 
     ORBParameters orbParams;
     SIFTParameters siftParams;
+    NNExtractorParameters nnParams;
 
-    orbParams.nFeatures = siftParams.nFeatures = nFeatures;
+    orbParams.nFeatures = siftParams.nFeatures = nnParams.nFeatures = nFeatures;
     orbParams.scaleFactor = fScaleFactor;
     orbParams.nLevels = nLevels;
     orbParams.iniThFAST = fIniThFAST;
     orbParams.minThFAST = fMinThFAST;
 
+    nnParams.pythonPath = fSettings["KeypointExtractor.PythonPath"].string();
+    nnParams.serverScriptPath = fSettings["KeypointExtractor.PythonServerScriptPath"].string();
+    nnParams.socketPath = fSettings["KeypointExtractor.SocketPath"].string();
+
     mpORBextractorLeft = Factory::createExtractor(
-        algorithm, &orbParams, &siftParams
+        algorithmName, &orbParams, &siftParams, &nnParams
     );
     if (sensor == System::STEREO) {
         mpORBextractorRight = Factory::createExtractor(
-            algorithm, &orbParams, &siftParams
+            algorithmName, &orbParams, &siftParams, &nnParams
         );
     } else if (sensor == System::MONOCULAR) {
         mpIniORBextractor = Factory::createExtractor(
-            algorithm, &orbParams, &siftParams
+            algorithmName, &orbParams, &siftParams, &nnParams
         );
     }
 
@@ -169,7 +173,7 @@ Tracking::Tracking(System *pSys, BaseVocabulary* pVoc, FrameDrawer *pFrameDrawer
     }
 
     if (sensor == System::STEREO) {
-        mpStereoMatcher = Factory::createStereoMatcher(algorithm, mpORBextractorLeft, mpORBextractorRight);
+        mpStereoMatcher = Factory::createStereoMatcher(algorithmName, mpORBextractorLeft, mpORBextractorRight);
     }
 }
 
@@ -193,41 +197,54 @@ void Tracking::SetViewer(Viewer *pViewer)
 }
 
 
-cv::Mat Tracking::GrabImageStereo(const cv::Mat &imRectLeft, const cv::Mat &imRectRight, const double &timestamp)
+cv::Mat Tracking::GrabImageStereo(const cv::Mat &imRectLeft, const cv::Mat &imRectRight, const double &timestamp, FrameInfo &frameInfo)
 {
-    mImGray = imRectLeft;
-    cv::Mat imGrayRight = imRectRight;
+    mImColor = imRectLeft;
+    cv::Mat imGrayRight;
+    cv::Mat imColorRight = imRectRight.clone();
 
-    if(mImGray.channels()==3)
+    if(mImColor.channels()==3)
     {
         if(mbRGB)
         {
-            cvtColor(mImGray,mImGray,cv::COLOR_RGB2GRAY);
-            cvtColor(imGrayRight,imGrayRight,cv::COLOR_RGB2GRAY);
+            cvtColor(mImColor,mImGray,cv::COLOR_RGB2GRAY);
+            cvtColor(imRectRight,imGrayRight,cv::COLOR_RGB2GRAY);
         }
         else
         {
-            cvtColor(mImGray,mImGray,cv::COLOR_BGR2GRAY);
-            cvtColor(imGrayRight,imGrayRight,cv::COLOR_BGR2GRAY);
+            cvtColor(mImColor,mImGray,cv::COLOR_BGR2GRAY);
+            cvtColor(imRectRight,imGrayRight,cv::COLOR_BGR2GRAY);
         }
     }
-    else if(mImGray.channels()==4)
+    else if(mImColor.channels()==4)
     {
         if(mbRGB)
         {
-            cvtColor(mImGray,mImGray,cv::COLOR_RGBA2GRAY);
-            cvtColor(imGrayRight,imGrayRight,cv::COLOR_RGBA2GRAY);
+            cvtColor(mImColor,mImGray,cv::COLOR_RGBA2GRAY);
+            cvtColor(imRectRight,imGrayRight,cv::COLOR_RGBA2GRAY);
         }
         else
         {
-            cvtColor(mImGray,mImGray,cv::COLOR_BGRA2GRAY);
-            cvtColor(imGrayRight,imGrayRight,cv::COLOR_BGRA2GRAY);
+            cvtColor(mImColor,mImGray,cv::COLOR_BGRA2GRAY);
+            cvtColor(imRectRight,imGrayRight,cv::COLOR_BGRA2GRAY);
         }
+    } else if (mImColor.channels() == 1) {
+        mImGray = mImColor.clone();
+        imGrayRight = imRectRight.clone();
     }
 
-    mCurrentFrame = Frame(mImGray,imGrayRight,timestamp,mpORBextractorLeft,mpORBextractorRight,mpORBVocabulary,mK,mDistCoef,mbf,mThDepth,mpStereoMatcher);
+    mCurrentFrame = Frame(mImGray,imGrayRight,mImColor,imRectRight,timestamp,mpORBextractorLeft,mpORBextractorRight,mpORBVocabulary,mK,mDistCoef,mbf,mThDepth,mpStereoMatcher);
+    frameInfo.frameNum = mCurrentFrame.mnId;
+    frameInfo.numKeypointsLeft = mCurrentFrame.mvKeys.size();
+    frameInfo.numKeypointsRight = mCurrentFrame.mvKeysRight.size();
+    frameInfo.numMatches = std::count_if(
+        mCurrentFrame.mvDepth.begin(), mCurrentFrame.mvDepth.end(),
+        [](const float &depth){
+            return depth > 0;
+        }
+    );
 
-    Track();
+    Track(frameInfo);
 
     return mCurrentFrame.mTcw.clone();
 }
@@ -235,65 +252,69 @@ cv::Mat Tracking::GrabImageStereo(const cv::Mat &imRectLeft, const cv::Mat &imRe
 
 cv::Mat Tracking::GrabImageRGBD(const cv::Mat &imRGB,const cv::Mat &imD, const double &timestamp)
 {
-    mImGray = imRGB;
-    cv::Mat imDepth = imD;
+    // mImColor = imRGB;
+    // cv::Mat imDepth = imD;
 
-    if(mImGray.channels()==3)
-    {
-        if(mbRGB)
-            cvtColor(mImGray,mImGray,cv::COLOR_RGB2GRAY);
-        else
-            cvtColor(mImGray,mImGray,cv::COLOR_BGR2GRAY);
-    }
-    else if(mImGray.channels()==4)
-    {
-        if(mbRGB)
-            cvtColor(mImGray,mImGray,cv::COLOR_RGBA2GRAY);
-        else
-            cvtColor(mImGray,mImGray,cv::COLOR_BGRA2GRAY);
-    }
+    // if(mImColor.channels()==3)
+    // {
+    //     if(mbRGB)
+    //         cvtColor(mImColor,mImGray,cv::COLOR_RGB2GRAY);
+    //     else
+    //         cvtColor(mImColor,mImGray,cv::COLOR_BGR2GRAY);
+    // }
+    // else if(mImColor.channels()==4)
+    // {
+    //     if(mbRGB)
+    //         cvtColor(mImColor,mImGray,cv::COLOR_RGBA2GRAY);
+    //     else
+    //         cvtColor(mImColor,mImGray,cv::COLOR_BGRA2GRAY);
+    // } else if (mImColor.channels()==1) {
+    //     mImGray = mImColor.clone();
+    // }
 
-    if((fabs(mDepthMapFactor-1.0f)>1e-5) || imDepth.type()!=CV_32F)
-        imDepth.convertTo(imDepth,CV_32F,mDepthMapFactor);
+    // if((fabs(mDepthMapFactor-1.0f)>1e-5) || imDepth.type()!=CV_32F)
+    //     imDepth.convertTo(imDepth,CV_32F,mDepthMapFactor);
 
-    mCurrentFrame = Frame(mImGray,imDepth,timestamp,mpORBextractorLeft,mpORBVocabulary,mK,mDistCoef,mbf,mThDepth);
+    // mCurrentFrame = Frame(mImGray,mImColor,imDepth,timestamp,mpORBextractorLeft,mpORBVocabulary,mK,mDistCoef,mbf,mThDepth);
 
-    Track();
+    // Track();
 
-    return mCurrentFrame.mTcw.clone();
+    // return mCurrentFrame.mTcw.clone();
 }
 
 
 cv::Mat Tracking::GrabImageMonocular(const cv::Mat &im, const double &timestamp)
 {
-    mImGray = im;
+    // mImColor = im;
 
-    if(mImGray.channels()==3)
-    {
-        if(mbRGB)
-            cvtColor(mImGray,mImGray,cv::COLOR_RGB2GRAY);
-        else
-            cvtColor(mImGray,mImGray,cv::COLOR_BGR2GRAY);
-    }
-    else if(mImGray.channels()==4)
-    {
-        if(mbRGB)
-            cvtColor(mImGray,mImGray,cv::COLOR_RGBA2GRAY);
-        else
-            cvtColor(mImGray,mImGray,cv::COLOR_BGRA2GRAY);
-    }
+    // if(mImColor.channels()==3)
+    // {
+    //     if(mbRGB)
+    //         cvtColor(mImColor,mImGray,cv::COLOR_RGB2GRAY);
+    //     else
+    //         cvtColor(mImColor,mImGray,cv::COLOR_BGR2GRAY);
+    // }
+    // else if(mImColor.channels()==4)
+    // {
+    //     if(mbRGB)
+    //         cvtColor(mImColor,mImGray,cv::COLOR_RGBA2GRAY);
+    //     else
+    //         cvtColor(mImColor,mImGray,cv::COLOR_BGRA2GRAY);
+    // } else if (mImColor.channels()==1) {
+    //     mImGray = mImColor.clone();
+    // }
 
-    if(mState==NOT_INITIALIZED || mState==NO_IMAGES_YET)
-        mCurrentFrame = Frame(mImGray,timestamp,mpIniORBextractor,mpORBVocabulary,mK,mDistCoef,mbf,mThDepth);
-    else
-        mCurrentFrame = Frame(mImGray,timestamp,mpORBextractorLeft,mpORBVocabulary,mK,mDistCoef,mbf,mThDepth);
+    // if(mState==NOT_INITIALIZED || mState==NO_IMAGES_YET)
+    //     mCurrentFrame = Frame(mImGray,mImColor,timestamp,mpIniORBextractor,mpORBVocabulary,mK,mDistCoef,mbf,mThDepth);
+    // else
+    //     mCurrentFrame = Frame(mImGray,mImColor,timestamp,mpORBextractorLeft,mpORBVocabulary,mK,mDistCoef,mbf,mThDepth);
 
-    Track();
+    // Track();
 
-    return mCurrentFrame.mTcw.clone();
+    // return mCurrentFrame.mTcw.clone();
 }
 
-void Tracking::Track()
+void Tracking::Track(FrameInfo &frameInfo)
 {
     if(mState==NO_IMAGES_YET)
     {
@@ -301,6 +322,7 @@ void Tracking::Track()
     }
 
     mLastProcessedState=mState;
+    frameInfo.trackingState = mState;
 
     // Get Map Mutex -> Map cannot be changed
     unique_lock<mutex> lock(mpMap->mMutexMapUpdate);
@@ -308,7 +330,7 @@ void Tracking::Track()
     if(mState==NOT_INITIALIZED)
     {
         if(mSensor==System::STEREO || mSensor==System::RGBD)
-            StereoInitialization();
+            StereoInitialization(frameInfo);
         else
             MonocularInitialization();
 
@@ -484,7 +506,7 @@ void Tracking::Track()
 
             // Check if we need to insert a new keyframe
             if(NeedNewKeyFrame())
-                CreateNewKeyFrame();
+                CreateNewKeyFrame(frameInfo);
 
             // We allow points with high innovation (considererd outliers by the Huber Function)
             // pass to the new keyframe, so that bundle adjustment will finally decide
@@ -535,7 +557,7 @@ void Tracking::Track()
 }
 
 
-void Tracking::StereoInitialization()
+void Tracking::StereoInitialization(FrameInfo &frameInfo)
 {
     if(mCurrentFrame.N>500)
     {
@@ -543,7 +565,8 @@ void Tracking::StereoInitialization()
         mCurrentFrame.SetPose(cv::Mat::eye(4,4,CV_32F));
 
         // Create KeyFrame
-        KeyFrame* pKFini = new KeyFrame(mCurrentFrame,mpMap,mpKeyFrameDB);
+        KeyFrame* pKFini = new KeyFrame(mCurrentFrame,mpMap,mpKeyFrameDB, experimentLogger);
+        frameInfo.isKeyframe = true;
 
         // Insert KeyFrame in the map
         mpMap->AddKeyFrame(pKFini);
@@ -665,104 +688,104 @@ void Tracking::MonocularInitialization()
 
 void Tracking::CreateInitialMapMonocular()
 {
-    // Create KeyFrames
-    KeyFrame* pKFini = new KeyFrame(mInitialFrame,mpMap,mpKeyFrameDB);
-    KeyFrame* pKFcur = new KeyFrame(mCurrentFrame,mpMap,mpKeyFrameDB);
+    // // Create KeyFrames
+    // KeyFrame* pKFini = new KeyFrame(mInitialFrame,mpMap,mpKeyFrameDB);
+    // KeyFrame* pKFcur = new KeyFrame(mCurrentFrame,mpMap,mpKeyFrameDB);
 
 
-    pKFini->ComputeBoW();
-    pKFcur->ComputeBoW();
+    // pKFini->ComputeBoW();
+    // pKFcur->ComputeBoW();
 
-    // Insert KFs in the map
-    mpMap->AddKeyFrame(pKFini);
-    mpMap->AddKeyFrame(pKFcur);
+    // // Insert KFs in the map
+    // mpMap->AddKeyFrame(pKFini);
+    // mpMap->AddKeyFrame(pKFcur);
 
-    // Create MapPoints and asscoiate to keyframes
-    for(size_t i=0; i<mvIniMatches.size();i++)
-    {
-        if(mvIniMatches[i]<0)
-            continue;
+    // // Create MapPoints and asscoiate to keyframes
+    // for(size_t i=0; i<mvIniMatches.size();i++)
+    // {
+    //     if(mvIniMatches[i]<0)
+    //         continue;
 
-        //Create MapPoint.
-        cv::Mat worldPos(mvIniP3D[i]);
+    //     //Create MapPoint.
+    //     cv::Mat worldPos(mvIniP3D[i]);
 
-        MapPoint* pMP = new MapPoint(worldPos,pKFcur,mpMap,mpORBVocabulary);
+    //     MapPoint* pMP = new MapPoint(worldPos,pKFcur,mpMap,mpORBVocabulary);
 
-        pKFini->AddMapPoint(pMP,i);
-        pKFcur->AddMapPoint(pMP,mvIniMatches[i]);
+    //     pKFini->AddMapPoint(pMP,i);
+    //     pKFcur->AddMapPoint(pMP,mvIniMatches[i]);
 
-        pMP->AddObservation(pKFini,i);
-        pMP->AddObservation(pKFcur,mvIniMatches[i]);
+    //     pMP->AddObservation(pKFini,i);
+    //     pMP->AddObservation(pKFcur,mvIniMatches[i]);
 
-        pMP->ComputeDistinctiveDescriptors();
-        pMP->UpdateNormalAndDepth();
+    //     pMP->ComputeDistinctiveDescriptors();
+    //     pMP->UpdateNormalAndDepth();
 
-        //Fill Current Frame structure
-        mCurrentFrame.mvpMapPoints[mvIniMatches[i]] = pMP;
-        mCurrentFrame.mvbOutlier[mvIniMatches[i]] = false;
+    //     //Fill Current Frame structure
+    //     mCurrentFrame.mvpMapPoints[mvIniMatches[i]] = pMP;
+    //     mCurrentFrame.mvbOutlier[mvIniMatches[i]] = false;
 
-        //Add to Map
-        mpMap->AddMapPoint(pMP);
-    }
+    //     //Add to Map
+    //     mpMap->AddMapPoint(pMP);
+    // }
 
-    // Update Connections
-    pKFini->UpdateConnections();
-    pKFcur->UpdateConnections();
+    // // Update Connections
+    // pKFini->UpdateConnections();
+    // pKFcur->UpdateConnections();
 
-    // Bundle Adjustment
-    cout << "New Map created with " << mpMap->MapPointsInMap() << " points" << endl;
+    // // Bundle Adjustment
+    // cout << "New Map created with " << mpMap->MapPointsInMap() << " points" << endl;
 
-    Optimizer::GlobalBundleAdjustemnt(mpMap,20);
+    // Optimizer::GlobalBundleAdjustemnt(mpMap,20);
 
-    // Set median depth to 1
-    float medianDepth = pKFini->ComputeSceneMedianDepth(2);
-    float invMedianDepth = 1.0f/medianDepth;
+    // // Set median depth to 1
+    // float medianDepth = pKFini->ComputeSceneMedianDepth(2);
+    // float invMedianDepth = 1.0f/medianDepth;
 
-    if(medianDepth<0 || pKFcur->TrackedMapPoints(1)<100)
-    {
-        cout << "Wrong initialization, reseting..." << endl;
-        Reset();
-        return;
-    }
+    // if(medianDepth<0 || pKFcur->TrackedMapPoints(1)<100)
+    // {
+    //     cout << "Wrong initialization, reseting..." << endl;
+    //     Reset();
+    //     return;
+    // }
 
-    // Scale initial baseline
-    cv::Mat Tc2w = pKFcur->GetPose();
-    Tc2w.col(3).rowRange(0,3) = Tc2w.col(3).rowRange(0,3)*invMedianDepth;
-    pKFcur->SetPose(Tc2w);
+    // // Scale initial baseline
+    // cv::Mat Tc2w = pKFcur->GetPose();
+    // Tc2w.col(3).rowRange(0,3) = Tc2w.col(3).rowRange(0,3)*invMedianDepth;
+    // pKFcur->SetPose(Tc2w);
 
-    // Scale points
-    vector<MapPoint*> vpAllMapPoints = pKFini->GetMapPointMatches();
-    for(size_t iMP=0; iMP<vpAllMapPoints.size(); iMP++)
-    {
-        if(vpAllMapPoints[iMP])
-        {
-            MapPoint* pMP = vpAllMapPoints[iMP];
-            pMP->SetWorldPos(pMP->GetWorldPos()*invMedianDepth);
-        }
-    }
+    // // Scale points
+    // vector<MapPoint*> vpAllMapPoints = pKFini->GetMapPointMatches();
+    // for(size_t iMP=0; iMP<vpAllMapPoints.size(); iMP++)
+    // {
+    //     if(vpAllMapPoints[iMP])
+    //     {
+    //         MapPoint* pMP = vpAllMapPoints[iMP];
+    //         pMP->SetWorldPos(pMP->GetWorldPos()*invMedianDepth);
+    //     }
+    // }
 
-    mpLocalMapper->InsertKeyFrame(pKFini);
-    mpLocalMapper->InsertKeyFrame(pKFcur);
+    // mpLocalMapper->InsertKeyFrame(pKFini);
+    // mpLocalMapper->InsertKeyFrame(pKFcur);
 
-    mCurrentFrame.SetPose(pKFcur->GetPose());
-    mnLastKeyFrameId=mCurrentFrame.mnId;
-    mpLastKeyFrame = pKFcur;
+    // mCurrentFrame.SetPose(pKFcur->GetPose());
+    // mnLastKeyFrameId=mCurrentFrame.mnId;
+    // mpLastKeyFrame = pKFcur;
 
-    mvpLocalKeyFrames.push_back(pKFcur);
-    mvpLocalKeyFrames.push_back(pKFini);
-    mvpLocalMapPoints=mpMap->GetAllMapPoints();
-    mpReferenceKF = pKFcur;
-    mCurrentFrame.mpReferenceKF = pKFcur;
+    // mvpLocalKeyFrames.push_back(pKFcur);
+    // mvpLocalKeyFrames.push_back(pKFini);
+    // mvpLocalMapPoints=mpMap->GetAllMapPoints();
+    // mpReferenceKF = pKFcur;
+    // mCurrentFrame.mpReferenceKF = pKFcur;
 
-    mLastFrame = Frame(mCurrentFrame);
+    // mLastFrame = Frame(mCurrentFrame);
 
-    mpMap->SetReferenceMapPoints(mvpLocalMapPoints);
+    // mpMap->SetReferenceMapPoints(mvpLocalMapPoints);
 
-    mpMapDrawer->SetCurrentCameraPose(pKFcur->GetPose());
+    // mpMapDrawer->SetCurrentCameraPose(pKFcur->GetPose());
 
-    mpMap->mvpKeyFrameOrigins.push_back(pKFini);
+    // mpMap->mvpKeyFrameOrigins.push_back(pKFini);
 
-    mState=OK;
+    // mState=OK;
 }
 
 void Tracking::CheckReplacedInLastFrame()
@@ -1092,12 +1115,13 @@ bool Tracking::NeedNewKeyFrame()
         return false;
 }
 
-void Tracking::CreateNewKeyFrame()
+void Tracking::CreateNewKeyFrame(FrameInfo &frameInfo)
 {
     if(!mpLocalMapper->SetNotStop(true))
         return;
 
-    KeyFrame* pKF = new KeyFrame(mCurrentFrame,mpMap,mpKeyFrameDB);
+    KeyFrame* pKF = new KeyFrame(mCurrentFrame,mpMap,mpKeyFrameDB, experimentLogger);
+    frameInfo.isKeyframe = true;
 
     mpReferenceKF = pKF;
     mCurrentFrame.mpReferenceKF = pKF;

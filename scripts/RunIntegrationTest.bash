@@ -7,6 +7,7 @@ cd Examples/Stereo
     /orbslam2/Vocabulary/ORBvoc.txt \
     KITTI04-12.yaml \
     /kitti/sequences/07 \
+    ORB \
     0
 
 SCRIPT="python3 ../../scripts/eval_traj.py"

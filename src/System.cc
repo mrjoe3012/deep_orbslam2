@@ -26,6 +26,7 @@
 #include <pangolin/pangolin.h>
 #include <iomanip>
 #include <unistd.h>
+#include <chrono>
 #include "Vocabulary.h"
 #include "Factory.h"
 
@@ -33,8 +34,8 @@ namespace ORB_SLAM2
 {
 
 System::System(const string &strVocFile, const string &strSettingsFile, const eSensor sensor,
-               const bool bUseViewer):mSensor(sensor), mpViewer(static_cast<Viewer*>(NULL)), mbReset(false),mbActivateLocalizationMode(false),
-        mbDeactivateLocalizationMode(false)
+               const std::string &algorithmName, const bool bUseViewer):mSensor(sensor), mpViewer(static_cast<Viewer*>(NULL)), mbReset(false),mbActivateLocalizationMode(false),
+        mbDeactivateLocalizationMode(false), mExperimentLogger(algorithmName)
 {
     // Output welcome message
     cout << endl <<
@@ -62,10 +63,9 @@ System::System(const string &strVocFile, const string &strSettingsFile, const eS
 
 
     //Load ORB Vocabulary
-    cout << endl << "Loading ORB Vocabulary. This could take a while..." << endl;
+    cout << endl << "Loading " << algorithmName << " Vocabulary. This could take a while..." << endl;
 
-    std::string algorithm = fsSettings["KeypointExtractor.AlgorithmName"];
-    mpVocabulary = Factory::createVocabulary(algorithm);
+    mpVocabulary = Factory::createVocabulary(algorithmName);
     bool bVocLoad = mpVocabulary->loadFromTextFile(strVocFile);
     if(!bVocLoad)
     {
@@ -88,14 +88,16 @@ System::System(const string &strVocFile, const string &strSettingsFile, const eS
     //Initialize the Tracking thread
     //(it will live in the main thread of execution, the one that called this constructor)
     mpTracker = new Tracking(this, mpVocabulary, mpFrameDrawer, mpMapDrawer,
-                             mpMap, mpKeyFrameDatabase, strSettingsFile, mSensor);
+                             mpMap, mpKeyFrameDatabase, strSettingsFile, mSensor, algorithmName,
+                            mExperimentLogger);
 
     //Initialize the Local Mapping thread and launch
-    mpLocalMapper = new LocalMapping(mpMap, mSensor==MONOCULAR, mpVocabulary, algorithm);
+    mpLocalMapper = new LocalMapping(mpMap, mSensor==MONOCULAR, mpVocabulary, algorithmName);
     mptLocalMapping = new thread(&ORB_SLAM2::LocalMapping::Run,mpLocalMapper);
 
     //Initialize the Loop Closing thread and launch
-    mpLoopCloser = new LoopClosing(mpMap, mpKeyFrameDatabase, mpVocabulary, mSensor!=MONOCULAR, algorithm);
+    mpLoopCloser = new LoopClosing(mpMap, mpKeyFrameDatabase, mpVocabulary, mSensor!=MONOCULAR, algorithmName,
+        mExperimentLogger);
     mptLoopClosing = new thread(&ORB_SLAM2::LoopClosing::Run, mpLoopCloser);
 
     //Initialize the Viewer thread and launch
@@ -124,7 +126,10 @@ cv::Mat System::TrackStereo(const cv::Mat &imLeft, const cv::Mat &imRight, const
         cerr << "ERROR: you called TrackStereo but input sensor was not set to STEREO." << endl;
         exit(-1);
     }   
-
+    std::chrono::steady_clock clock;
+    auto begin = clock.now();
+    FrameInfo frameInfo;
+    frameInfo.timestamp = timestamp;
     // Check mode change
     {
         unique_lock<mutex> lock(mMutexMode);
@@ -159,7 +164,11 @@ cv::Mat System::TrackStereo(const cv::Mat &imLeft, const cv::Mat &imRight, const
     }
     }
 
-    cv::Mat Tcw = mpTracker->GrabImageStereo(imLeft,imRight,timestamp);
+    cv::Mat Tcw = mpTracker->GrabImageStereo(imLeft,imRight,timestamp,frameInfo);
+    auto end = clock.now();
+    auto interval = end - begin;
+    frameInfo.processingTime = std::chrono::duration<double>(interval).count();
+    mExperimentLogger.log(frameInfo);
 
     unique_lock<mutex> lock2(mMutexState);
     mTrackingState = mpTracker->mState;
@@ -332,52 +341,18 @@ void System::SaveTrajectoryTUM(const string &filename)
         return;
     }
 
-    vector<KeyFrame*> vpKFs = mpMap->GetAllKeyFrames();
-    sort(vpKFs.begin(),vpKFs.end(),KeyFrame::lId);
-
-    // Transform all keyframes so that the first keyframe is at the origin.
-    // After a loop closure the first keyframe might not be at the origin.
-    cv::Mat Two = vpKFs[0]->GetPoseInverse();
-
     ofstream f;
     f.open(filename.c_str());
     f << fixed;
-
-    // Frame pose is stored relative to its reference keyframe (which is optimized by BA and pose graph).
-    // We need to get first the keyframe pose and then concatenate the relative transformation.
-    // Frames not localized (tracking failure) are not saved.
-
-    // For each frame we have a reference keyframe (lRit), the timestamp (lT) and a flag
-    // which is true when tracking failed (lbL).
-    list<ORB_SLAM2::KeyFrame*>::iterator lRit = mpTracker->mlpReferences.begin();
-    list<double>::iterator lT = mpTracker->mlFrameTimes.begin();
-    list<bool>::iterator lbL = mpTracker->mlbLost.begin();
-    for(list<cv::Mat>::iterator lit=mpTracker->mlRelativeFramePoses.begin(),
-        lend=mpTracker->mlRelativeFramePoses.end();lit!=lend;lit++, lRit++, lT++, lbL++)
-    {
-        if(*lbL)
-            continue;
-
-        KeyFrame* pKF = *lRit;
-
-        cv::Mat Trw = cv::Mat::eye(4,4,CV_32F);
-
-        // If the reference keyframe was culled, traverse the spanning tree to get a suitable keyframe.
-        while(pKF->isBad())
-        {
-            Trw = Trw*pKF->mTcp;
-            pKF = pKF->GetParent();
-        }
-
-        Trw = Trw*pKF->GetPose()*Two;
-
-        cv::Mat Tcw = (*lit)*Trw;
+    for (auto it = cameraTrajectoryBegin(); it != cameraTrajectoryEnd(); ++it) {
+        double time = (*it).first;
+        cv::Mat Tcw = (*it).second;
         cv::Mat Rwc = Tcw.rowRange(0,3).colRange(0,3).t();
         cv::Mat twc = -Rwc*Tcw.rowRange(0,3).col(3);
 
         vector<float> q = Converter::toQuaternion(Rwc);
 
-        f << setprecision(6) << *lT << " " <<  setprecision(9) << twc.at<float>(0) << " " << twc.at<float>(1) << " " << twc.at<float>(2) << " " << q[0] << " " << q[1] << " " << q[2] << " " << q[3] << endl;
+        f << setprecision(6) << time << " " <<  setprecision(9) << twc.at<float>(0) << " " << twc.at<float>(1) << " " << twc.at<float>(2) << " " << q[0] << " " << q[1] << " " << q[2] << " " << q[3] << endl;
     }
     f.close();
     cout << endl << "trajectory saved!" << endl;
@@ -491,6 +466,93 @@ vector<cv::KeyPoint> System::GetTrackedKeyPointsUn()
 {
     unique_lock<mutex> lock(mMutexState);
     return mTrackedKeyPointsUn;
+}
+
+void System::saveExperimentCsv(const std::string directory) const {
+    std::ofstream file(directory + "/" + mExperimentLogger.name() + ".csv");
+    file << mExperimentLogger;
+}
+
+System::CameraTrajectoryIterator::CameraTrajectoryIterator(const System *system)
+: system(system) {
+    mvpKFs = system->mpMap->GetAllKeyFrames();
+    sort(mvpKFs.begin(),mvpKFs.end(),KeyFrame::lId);
+    // For each frame we have a reference keyframe (lRit), the timestamp (lT) and a flag
+    // which is true when tracking failed (lbL).
+    mlRit = system->mpTracker->mlpReferences.begin();
+    mlT = system->mpTracker->mlFrameTimes.begin();
+    mlbL = system->mpTracker->mlbLost.begin();
+    mlit = system->mpTracker->mlRelativeFramePoses.begin();
+    mlend = system->mpTracker->mlRelativeFramePoses.end();
+    mpKf = nullptr;
+    // Transform all keyframes so that the first keyframe is at the origin.
+    // After a loop closure the first keyframe might not be at the origin.
+    mTwo = mvpKFs[0]->GetPoseInverse();
+    updateTransform();
+}
+
+System::CameraTrajectoryIterator& System::CameraTrajectoryIterator::operator++() {
+    if (mlit == mlend) {
+        return *this;
+    }
+    if (*mlbL) {
+        mlit++;
+        mlRit++;
+        mlT++;
+        mlbL++;
+        return operator++();
+    }
+
+    mlit++;
+    mlRit++;
+    mlT++;
+    mlbL++;
+
+    if (mlit != mlend) {
+        updateTransform();
+    }
+
+    return *this;
+}
+
+void System::CameraTrajectoryIterator::updateTransform() {
+    KeyFrame *pKF = *mlRit;
+
+    cv::Mat Trw = cv::Mat::eye(4,4,CV_32F);
+
+    // Frame pose is stored relative to its reference keyframe (which is optimized by BA and pose graph).
+    // We need to get first the keyframe pose and then concatenate the relative transformation.
+    // Frames not localized (tracking failure) are not saved.
+
+    // If the reference keyframe was culled, traverse the spanning tree to get a suitable keyframe.
+    while(pKF->isBad())
+    {
+        Trw = Trw*pKF->mTcp;
+        pKF = pKF->GetParent();
+    }
+
+    mpKf = pKF;
+    Trw = Trw*pKF->GetPose()*mTwo;
+    mTcw = (*mlit) * Trw;
+    mt = *mlT;
+}
+
+System::CameraTrajectoryIterator::value_type System::CameraTrajectoryIterator::operator*() const {
+    return std::make_pair(mt, mTcw);
+}
+
+System::CameraTrajectoryIterator System::cameraTrajectoryBegin() const {
+    return CameraTrajectoryIterator(this);
+}
+
+System::CameraTrajectoryIterator System::cameraTrajectoryEnd() const {
+    return CameraTrajectoryIterator::endIterator(this);
+}
+
+System::CameraTrajectoryIterator System::CameraTrajectoryIterator::endIterator(const System* system) {
+    CameraTrajectoryIterator iter(system);
+    iter.mlit = iter.mlend;
+    return iter;
 }
 
 } //namespace ORB_SLAM

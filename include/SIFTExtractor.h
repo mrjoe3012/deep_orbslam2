@@ -13,7 +13,7 @@ public:
     SIFTExtractor(const SIFTParameters *pParams);
     virtual ~SIFTExtractor() = default;
 
-    virtual void operator()(cv::InputArray img,
+    virtual void operator()(cv::InputArray img, cv::InputArray imgColor,
         std::vector<cv::KeyPoint>& keypoints, cv::OutputArray desc) override;
 };
 

@@ -25,6 +25,7 @@
 #include<iomanip>
 #include<chrono>
 #include <unistd.h>
+#include "Factory.h"
 
 #include<opencv2/core/core.hpp>
 
@@ -37,9 +38,9 @@ void LoadImages(const string &strPathToSequence, vector<string> &vstrImageLeft,
 
 int main(int argc, char **argv)
 {
-    if(argc != 5)
+    if(argc != 6)
     {
-        cerr << endl << "Usage: ./stereo_kitti path_to_vocabulary path_to_settings path_to_sequence viewer" << endl;
+        cerr << endl << "Usage: ./stereo_kitti path_to_vocabulary path_to_settings path_to_sequence algorithm=<ORB|SIFT|Superpoint|SiLK|R2D2> viewer" << endl;
         return 1;
     }
 
@@ -50,10 +51,11 @@ int main(int argc, char **argv)
     LoadImages(string(argv[3]), vstrImageLeft, vstrImageRight, vTimestamps);
 
     const int nImages = vstrImageLeft.size();
-    bool viewerEnabled = strcmp(argv[4], "1") == 0;
+    std::string algorithm = argv[4];
+    bool viewerEnabled = strcmp(argv[5], "1") == 0;
 
     // Create SLAM system. It initializes all system threads and gets ready to process frames.
-    ORB_SLAM2::System SLAM(argv[1],argv[2],ORB_SLAM2::System::STEREO,viewerEnabled);
+    ORB_SLAM2::System SLAM(argv[1],argv[2],ORB_SLAM2::System::STEREO,algorithm,viewerEnabled);
 
     // Vector for tracking time statistics
     vector<float> vTimesTrack;
@@ -119,6 +121,9 @@ int main(int argc, char **argv)
     // Save camera trajectory
     SLAM.SaveTrajectoryKITTI("CameraTrajectory.txt");
     SLAM.SaveTrajectoryTUM("CameraTrajectoryTUM.txt");
+    SLAM.saveExperimentCsv();
+
+    ORB_SLAM2::Factory::shutdown();
 
     return 0;
 }

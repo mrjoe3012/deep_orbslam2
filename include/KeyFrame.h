@@ -29,6 +29,7 @@
 #include "Frame.h"
 #include "KeyFrameDatabase.h"
 #include "BaseVocabulary.h"
+#include <ExperimentLogger.h>
 
 #include <mutex>
 
@@ -44,7 +45,7 @@ class KeyFrameDatabase;
 class KeyFrame
 {
 public:
-    KeyFrame(Frame &F, Map* pMap, KeyFrameDatabase* pKFDB);
+    KeyFrame(Frame &F, Map* pMap, KeyFrameDatabase* pKFDB, ExperimentLogger &experimentLogger);
 
     // Pose functions
     void SetPose(const cv::Mat &Tcw);
@@ -232,6 +233,7 @@ protected:
     std::mutex mMutexPose;
     std::mutex mMutexConnections;
     std::mutex mMutexFeatures;
+    ExperimentLogger &experimentLogger;
 };
 
 } //namespace ORB_SLAM

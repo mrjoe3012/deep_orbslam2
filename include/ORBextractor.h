@@ -63,7 +63,8 @@ public:
     // Compute the ORB features and descriptors on an image.
     // ORB are dispersed on the image using an octree.
     // Mask is ignored in the current implementation.
-    virtual void operator()( cv::InputArray image,
+    virtual void operator()( cv::InputArray imageGray,
+      cv::InputArray imageColor,
       std::vector<cv::KeyPoint>& keypoints,
       cv::OutputArray descriptors) override;
 

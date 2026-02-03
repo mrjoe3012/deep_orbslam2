@@ -14,8 +14,8 @@ class KeypointExtractor {
 public:
     KeypointExtractor(const ExtractorParameters *pParams);
     virtual ~KeypointExtractor() = default;
-    virtual void operator()(cv::InputArray image, std::vector<cv::KeyPoint>& keypoints,
-        cv::OutputArray descriptors) = 0;
+    virtual void operator()(cv::InputArray imageGray, cv::InputArray imageColor,
+        std::vector<cv::KeyPoint>& keypoints, cv::OutputArray descriptors) = 0;
         
     virtual inline int GetLevels() {
         return 1;

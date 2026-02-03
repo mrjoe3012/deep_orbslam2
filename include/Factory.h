@@ -4,6 +4,7 @@
 #include "KeypointExtractor.h"
 #include "ORBextractor.h"
 #include "SIFTExtractor.h"
+#include "NNExtractor.h"
 #include "Thirdparty/DBoW2/DBoW2/BowVector.h"
 
 namespace ORB_SLAM2 {
@@ -15,7 +16,8 @@ class KPMatcher;
 class Factory {
 public:
     static KeypointExtractor* createExtractor(const std::string &name,
-        const ORBParameters *pOrbParams, const SIFTParameters *pSiftParams);
+        const ORBParameters *pOrbParams, const SIFTParameters *pSiftParams,
+        const NNExtractorParameters *pNNExtractorParams);
     
     static StereoMatcher* createStereoMatcher(const std::string &extractorName,
         const KeypointExtractor *pLeftExt, const KeypointExtractor *pRightext);
@@ -24,9 +26,9 @@ public:
         return {
             "ORB",
             "SIFT",
-            // "Superpoint",
-            // "SiLK",
-            // "R2D2",
+            "SiLK",
+            "Superpoint",
+            "R2D2",
         };
     }
 
@@ -36,9 +38,11 @@ public:
 
     static KPMatcher* createMatcher(const std::string& algorithm, const BaseVocabulary *pVoc,
         float mnRatio, bool checkRot);
+    static void shutdown();  // call this before program exit
 private:
     Factory();
     static void assertValidAlgorithm(const std::string &name);
+    static NNExtractor *pNNExtractor;  // maintain only a single instance
 };
 
 }  // namespace ORB_SLAM2

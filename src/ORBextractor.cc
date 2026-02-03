@@ -1048,9 +1048,10 @@ static void computeDescriptors(const Mat& image, vector<KeyPoint>& keypoints, Ma
         computeOrbDescriptor(keypoints[i], image, &pattern[0], descriptors.ptr((int)i));
 }
 
-void ORBextractor::operator()( InputArray _image, vector<KeyPoint>& _keypoints,
+void ORBextractor::operator()( InputArray _image, InputArray _imageColor, vector<KeyPoint>& _keypoints,
                       OutputArray _descriptors)
 { 
+    (void)_imageColor;
     if(_image.empty())
         return;
 

@@ -52,7 +52,7 @@ public:
 public:
 
     LoopClosing(Map* pMap, KeyFrameDatabase* pDB, BaseVocabulary* pVoc,const bool bFixScale,
-        const std::string &algName);
+        const std::string &algName, ExperimentLogger &experimentLogger);
 
     void SetTracker(Tracking* pTracker);
 
@@ -144,9 +144,10 @@ protected:
     bool mbFixScale;
 
 
-    bool mnFullBAIdx;
+    int mnFullBAIdx;
 
     std::string malgName;
+    ExperimentLogger &experimentLogger;
 };
 
 } //namespace ORB_SLAM

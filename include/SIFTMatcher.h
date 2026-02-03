@@ -10,12 +10,11 @@ public:
     SIFTMatcher(const BaseVocabulary *pVocab, float mnratio = 0.6f);
     virtual ~SIFTMatcher() = default;
 
-    static constexpr float TH_LOW = 100 * 100;  // TODO: fix these
-    static constexpr float TH_HIGH = 300 * 300;
+    static constexpr float TH_LOW = 200 * 200;
+    static constexpr float TH_HIGH = 350 * 350;
 
     virtual float getThLow() const override;
     virtual float getThHigh() const override;
-    virtual int getHistoLen() const override;
 };
 
 }  // namespace ORB_SLAM2

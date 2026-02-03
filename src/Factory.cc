@@ -7,18 +7,29 @@
 #include <algorithm>
 #include "SIFTMatcher.h"
 #include "ORBMatcher.h"
+#include "SiLKMatcher.h"
+#include "SuperpointMatcher.h"
+#include "R2D2Matcher.h"
 
 namespace ORB_SLAM2 {
 
+NNExtractor *Factory::pNNExtractor = nullptr;
+
 KeypointExtractor* Factory::createExtractor(const std::string& name,
-const ORBParameters* pOrbParams, const SIFTParameters* pSiftParams) {
+const ORBParameters* pOrbParams, const SIFTParameters* pSiftParams,
+const NNExtractorParameters *pParams) {
     assertValidAlgorithm(name);
     if (name == "ORB") {
         return new ORBextractor(pOrbParams);
     } else if (name == "SIFT") {
         return new SIFTExtractor(pSiftParams);
+    } else if (name == "SiLK" || name == "Superpoint" || name == "R2D2") {
+        if (!pNNExtractor) {
+            pNNExtractor = new NNExtractor(pParams, name);
+        }
+        return pNNExtractor;
     } else {
-        throw std::runtime_error("Factory missing implementation for extractor!");
+        throw std::runtime_error("Factory missing implementation for extractor: " + name);
     }
 }
 
@@ -37,15 +48,36 @@ const KeypointExtractor *pExtLeft, const KeypointExtractor *pExtRight) {
 
 BaseVocabulary* Factory::createVocabulary(const std::string& name) {
     static constexpr int siftDescLen = 128;
+    static constexpr int silkDescLen = 128;
+    static constexpr int superpointDescLen = 256;
+    static constexpr int r2d2DescLen = 128;
     using SIFTVocabulary = DBoW2::TemplatedVocabulary<
         FReal<siftDescLen>::TDescriptor,
         FReal<siftDescLen>
+    >;
+    using SiLKVocabulary = DBoW2::TemplatedVocabulary<
+        FReal<silkDescLen>::TDescriptor,
+        FReal<silkDescLen>
+    >;
+    using SuperpointVocabulary = DBoW2::TemplatedVocabulary<
+        FReal<superpointDescLen>::TDescriptor,
+        FReal<superpointDescLen>
+    >;
+    using R2D2Vocabulary = DBoW2::TemplatedVocabulary<
+        FReal<r2d2DescLen>::TDescriptor,
+        FReal<r2d2DescLen>
     >;
     assertValidAlgorithm(name);
     if (name == "ORB") {
         return new Vocabulary<ORBVocabulary, DBoW2::FORB>();
     } else if (name == "SIFT") {
         return new Vocabulary<SIFTVocabulary, FReal<siftDescLen>>();
+    } else if (name == "SiLK") {
+        return new Vocabulary<SiLKVocabulary, FReal<silkDescLen>>();
+    } else if (name == "Superpoint") {
+        return new Vocabulary<SuperpointVocabulary, FReal<superpointDescLen>>();
+    } else if (name == "R2D2") {
+        return new Vocabulary<R2D2Vocabulary, FReal<r2d2DescLen>>();
     } else {
         throw std::runtime_error("Factory missing implementation for extractor!");
     }
@@ -54,15 +86,36 @@ BaseVocabulary* Factory::createVocabulary(const std::string& name) {
 BaseVocabulary* Factory::createVocabulary(const std::string& name, int k, int L,
 DBoW2::WeightingType weighting, DBoW2::ScoringType scoring) {
     static constexpr int siftDescLen = 128;
+    static constexpr int silkDescLen = 128;
+    static constexpr int superpointDescLen = 256;
+    static constexpr int r2d2DescLen = 128;
     using SIFTVocabulary = DBoW2::TemplatedVocabulary<
         FReal<siftDescLen>::TDescriptor,
         FReal<siftDescLen>
+    >;
+    using SiLKVocabulary = DBoW2::TemplatedVocabulary<
+        FReal<silkDescLen>::TDescriptor,
+        FReal<silkDescLen>
+    >;
+    using SuperpointVocabulary = DBoW2::TemplatedVocabulary<
+        FReal<superpointDescLen>::TDescriptor,
+        FReal<superpointDescLen>
+    >;
+    using R2D2Vocabulary = DBoW2::TemplatedVocabulary<
+        FReal<r2d2DescLen>::TDescriptor,
+        FReal<r2d2DescLen>
     >;
     assertValidAlgorithm(name);
     if (name == "ORB") {
         return new Vocabulary<ORBVocabulary, DBoW2::FORB>(k, L, weighting, scoring);
     } else if (name == "SIFT") {
         return new Vocabulary<SIFTVocabulary, FReal<siftDescLen>>(k, L, weighting, scoring);
+    } else if (name == "SiLK") {
+        return new Vocabulary<SiLKVocabulary, FReal<silkDescLen>>(k, L, weighting, scoring);
+    } else if (name == "Superpoint") {
+        return new Vocabulary<SuperpointVocabulary, FReal<superpointDescLen>>(k, L, weighting, scoring);
+    } else if (name == "R2D2") {
+        return new Vocabulary<R2D2Vocabulary, FReal<r2d2DescLen>>(k, L, weighting, scoring);
     } else {
         throw std::runtime_error("Factory missing implementation for extractor!");
     }
@@ -81,9 +134,20 @@ float mnratio, bool checkRot) {
         return new ORBMatcher(pVoc, mnratio, checkRot);
     } else if (name == "SIFT") {
         return new SIFTMatcher(pVoc, mnratio);
+    } else if (name == "SiLK") {
+        return new SiLKMatcher(pVoc, mnratio);
+    } else if (name == "Superpoint") {
+        return new SuperpointMatcher(pVoc, mnratio);
+    } else if (name == "R2D2") {
+        return new R2D2Matcher(pVoc, mnratio);
     } else {
         throw std::runtime_error("Unknown algorithm name provided. Got '" + name + "'");
     }
+}
+
+void Factory::shutdown() {
+    delete pNNExtractor;
+    pNNExtractor = nullptr;
 }
 
 }  // namespace ORB_SLAM2

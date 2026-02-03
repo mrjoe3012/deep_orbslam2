@@ -51,16 +51,16 @@ public:
     Frame(const Frame &frame);
 
     // Constructor for stereo cameras.
-    Frame(const cv::Mat &imLeft, const cv::Mat &imRight, const double &timeStamp, KeypointExtractor* extractorLeft, KeypointExtractor* extractorRight, BaseVocabulary* voc, cv::Mat &K, cv::Mat &distCoef, const float &bf, const float &thDepth, const StereoMatcher *pStereoMatcher);
+    Frame(const cv::Mat &imLeftGray, const cv::Mat &imRightGray, const cv::Mat &imLeftColor, const cv::Mat &imRightColor, const double &timeStamp, KeypointExtractor* extractorLeft, KeypointExtractor* extractorRight, BaseVocabulary* voc, cv::Mat &K, cv::Mat &distCoef, const float &bf, const float &thDepth, const StereoMatcher *pStereoMatcher);
 
     // Constructor for RGB-D cameras.
-    Frame(const cv::Mat &imGray, const cv::Mat &imDepth, const double &timeStamp, KeypointExtractor* extractor,BaseVocabulary* voc, cv::Mat &K, cv::Mat &distCoef, const float &bf, const float &thDepth);
+    Frame(const cv::Mat &imGray, const cv::Mat &imColor, const cv::Mat &imDepth, const double &timeStamp, KeypointExtractor* extractor,BaseVocabulary* voc, cv::Mat &K, cv::Mat &distCoef, const float &bf, const float &thDepth);
 
     // Constructor for Monocular cameras.
-    Frame(const cv::Mat &imGray, const double &timeStamp, KeypointExtractor* extractor,BaseVocabulary* voc, cv::Mat &K, cv::Mat &distCoef, const float &bf, const float &thDepth);
+    Frame(const cv::Mat &imGray, const cv::Mat &imColor, const double &timeStamp, KeypointExtractor* extractor,BaseVocabulary* voc, cv::Mat &K, cv::Mat &distCoef, const float &bf, const float &thDepth);
 
     // Extract ORB on the image. 0 for left image and 1 for right image.
-    void ExtractORB(int flag, const cv::Mat &im);
+    void ExtractORB(int flag, const cv::Mat &imGray, const cv::Mat &imColor);
 
     // Compute Bag of Words representation.
     void ComputeBoW();

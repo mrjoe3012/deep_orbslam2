@@ -1,0 +1,20 @@
+[project]
+name = "nn-detectors"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "opencv-python>=4.13.0.90",
+    "pydantic>=2.12.5",
+    "pyzmq>=27.1.0",
+    "r2d2",
+    "silk",
+]
+
+[tool.uv.sources]
+silk = { git = "https://github.com/mrjoe3012/silk" }
+r2d2 = { git = "https://github.com/mrjoe3012/r2d2", rev = "v0.1.1" }
+
+[tool.setuptools.package-data]
+nn_detectors = ["superpoint/superpooint_v6_from_tf.pth"]

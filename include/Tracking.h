@@ -37,6 +37,7 @@
 #include "Initializer.h"
 #include "MapDrawer.h"
 #include "System.h"
+#include "ExperimentLogger.h"
 #include "KeypointExtractor.h"
 
 #include <mutex>
@@ -57,12 +58,13 @@ class Tracking
 
 public:
     Tracking(System* pSys, BaseVocabulary* pVoc, FrameDrawer* pFrameDrawer, MapDrawer* pMapDrawer, Map* pMap,
-             KeyFrameDatabase* pKFDB, const string &strSettingPath, const int sensor);
+             KeyFrameDatabase* pKFDB, const string &strSettingPath, const int sensor, const std::string &algorithmName,
+            ExperimentLogger &experimentLogger);
 
     ~Tracking();
 
     // Preprocess the input and call Track(). Extract features and performs stereo matching.
-    cv::Mat GrabImageStereo(const cv::Mat &imRectLeft,const cv::Mat &imRectRight, const double &timestamp);
+    cv::Mat GrabImageStereo(const cv::Mat &imRectLeft,const cv::Mat &imRectRight, const double &timestamp, FrameInfo &frameInfo);
     cv::Mat GrabImageRGBD(const cv::Mat &imRGB,const cv::Mat &imD, const double &timestamp);
     cv::Mat GrabImageMonocular(const cv::Mat &im, const double &timestamp);
 
@@ -99,6 +101,7 @@ public:
     // Current Frame
     Frame mCurrentFrame;
     cv::Mat mImGray;
+    cv::Mat mImColor;
 
     // Initialization Variables (Monocular)
     std::vector<int> mvIniLastMatches;
@@ -122,10 +125,10 @@ public:
 protected:
 
     // Main tracking function. It is independent of the input sensor.
-    void Track();
+    void Track(FrameInfo &frameInfo);
 
     // Map initialization for stereo and RGB-D
-    void StereoInitialization();
+    void StereoInitialization(FrameInfo &frameInfo);
 
     // Map initialization for monocular
     void MonocularInitialization();
@@ -146,7 +149,7 @@ protected:
     void SearchLocalPoints();
 
     bool NeedNewKeyFrame();
-    void CreateNewKeyFrame();
+    void CreateNewKeyFrame(FrameInfo &frameInfo);
 
     // In case of performing only localization, this flag is true when there are no matches to
     // points in the map. Still tracking will continue if there are enough matches with temporal points.
@@ -223,6 +226,7 @@ protected:
     const StereoMatcher *mpStereoMatcher = 0;
 
     std::string malgName;
+    ExperimentLogger &experimentLogger;
 };
 
 } //namespace ORB_SLAM

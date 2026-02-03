@@ -82,7 +82,10 @@ public:
 
     virtual float getThLow() const = 0;
     virtual float getThHigh() const = 0;
-    virtual int getHistoLen() const = 0;
+    virtual int getHistoLen() const {
+        return 30;  // meaningless default value. works only if check rotation is off. (sift, silk etc.)
+                    // otherwise return the correct value!
+    };
 
 private:
     const BaseVocabulary *mpVocab;

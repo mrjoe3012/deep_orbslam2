@@ -10,8 +10,9 @@ SIFTExtractor::SIFTExtractor(const SIFTParameters *pParams)
 
 }
 
-void SIFTExtractor::operator()(cv::InputArray img, std::vector<cv::KeyPoint>& keypoints,
+void SIFTExtractor::operator()(cv::InputArray img, cv::InputArray imgColor, std::vector<cv::KeyPoint>& keypoints,
 cv::OutputArray descriptors) {
+    (void)imgColor;
     keypoints.clear();
     mvImagePyramid.clear();
     mvImagePyramid.push_back(img.getMat());

@@ -15,10 +15,4 @@ float SIFTMatcher::getThHigh() const {
     return TH_HIGH;
 }
 
-int SIFTMatcher::getHistoLen() const {
-    return 30;
-    // TODO: re-enable this mayve?
-    // throw std::runtime_error("getHistoLen() not implemented for SIFT matcher");
-}
-
 }  // namespace ORB_SLAM2
