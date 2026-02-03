@@ -25,7 +25,7 @@ ExperimentLogger::ExperimentLogger(const std::string& name) {
         << std::setw(2) << tm.tm_hour << "_"
         << std::setw(2) << tm.tm_min << "_"
         << std::setw(2) << tm.tm_sec;
-    _name = name + oss.str();
+    _name = name + "_" + oss.str();
 }
 
 ExperimentLogger::ExperimentLogger() : ExperimentLogger("experiment") {
