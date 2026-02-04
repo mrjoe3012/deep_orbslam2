@@ -20,6 +20,9 @@ public:
   bool loopClosureDetected = false;
   int trackingState = 2; // OK
   bool isBad = false;
+  size_t totalNumKeyframes = 0;
+  size_t numMapMatches = 0;
+  size_t totalNumMapPoints = 0;
 
   /**
    * @brief Returns the csv file header line, without a newline.
@@ -27,7 +30,7 @@ public:
    * @return std::string 
    */
   inline static std::string csvHeader() {
-    return "frame_number,timestamp,processing_time,num_keypoints_left,num_keypoints_right,num_matches,is_keyframe,loop_closure_detected,tracking_state,is_bad";
+    return "frame_number,timestamp,processing_time,num_keypoints_left,num_keypoints_right,num_matches,is_keyframe,loop_closure_detected,tracking_state,is_bad,total_num_keyframes,num_map_matches,total_num_map_points";
   };
 
   /**

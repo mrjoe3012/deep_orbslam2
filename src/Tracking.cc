@@ -323,6 +323,8 @@ void Tracking::Track(FrameInfo &frameInfo)
 
     mLastProcessedState=mState;
     frameInfo.trackingState = mState;
+    frameInfo.totalNumMapPoints = mpMap->GetAllMapPoints().size();
+    frameInfo.totalNumKeyframes = mpMap->GetAllKeyFrames().size();
 
     // Get Map Mutex -> Map cannot be changed
     unique_lock<mutex> lock(mpMap->mMutexMapUpdate);
@@ -449,7 +451,7 @@ void Tracking::Track(FrameInfo &frameInfo)
         if(!mbOnlyTracking)
         {
             if(bOK)
-                bOK = TrackLocalMap();
+                bOK = TrackLocalMap(frameInfo);
         }
         else
         {
@@ -457,7 +459,7 @@ void Tracking::Track(FrameInfo &frameInfo)
             // a local map and therefore we do not perform TrackLocalMap(). Once the system relocalizes
             // the camera we will use the local map again.
             if(bOK && !mbVO)
-                bOK = TrackLocalMap();
+                bOK = TrackLocalMap(frameInfo);
         }
 
         if(bOK)
@@ -522,7 +524,7 @@ void Tracking::Track(FrameInfo &frameInfo)
         // Reset if the camera get lost soon after initialization
         if(mState==LOST)
         {
-            if(mpMap->KeyFramesInMap()<=5)
+            if(mpMap->KeyFramesInMap()<=30)
             {
                 cout << "Track lost soon after initialisation, reseting..." << endl;
                 mpSystem->Reset();
@@ -982,7 +984,7 @@ bool Tracking::TrackWithMotionModel()
     return nmatchesMap>=10;
 }
 
-bool Tracking::TrackLocalMap()
+bool Tracking::TrackLocalMap(FrameInfo& frameInfo)
 {
     // We have an estimation of the camera pose and some map points tracked in the frame.
     // We retrieve the local map and try to find matches to points in the local map.
@@ -1016,6 +1018,8 @@ bool Tracking::TrackLocalMap()
 
         }
     }
+
+    frameInfo.numMapMatches = mnMatchesInliers;
 
     // Decide if the tracking was succesful
     // More restrictive if there was a relocalization recently

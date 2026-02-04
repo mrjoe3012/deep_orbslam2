@@ -145,7 +145,7 @@ protected:
     void UpdateLocalPoints();
     void UpdateLocalKeyFrames();
 
-    bool TrackLocalMap();
+    bool TrackLocalMap(FrameInfo &frameInfo);
     void SearchLocalPoints();
 
     bool NeedNewKeyFrame();

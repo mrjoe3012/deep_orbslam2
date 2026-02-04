@@ -9,7 +9,8 @@ std::string FrameInfo::toCsvRow() const {
   std::stringstream stream; 
   stream << frameNum << "," << timestamp << "," << processingTime << "," << numKeypointsLeft << ",";
   stream << numKeypointsRight << "," << numMatches << "," << isKeyframe << "," << loopClosureDetected << ",";
-  stream << trackingState << "," << isBad;
+  stream << trackingState << "," << isBad << "," << totalNumKeyframes << "," << numMapMatches << ",";
+  stream << totalNumMapPoints;
   return stream.str();
 }
 
