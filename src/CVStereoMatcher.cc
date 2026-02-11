@@ -4,6 +4,10 @@
 
 namespace ORB_SLAM2 {
 
+CVStereoMatcher::CVStereoMatcher(cv::NormTypes normType) : normType(normType) {
+
+}
+
 void CVStereoMatcher::ComputeStereoMatches(const std::vector<cv::KeyPoint>& kpLeft,
 const std::vector<cv::KeyPoint>& kpRight, const cv::Mat& descLeft,
 const cv::Mat& descRight, const std::vector<float> &scaleFactors,
@@ -17,7 +21,10 @@ std::vector<float> &vDepth) const {
     const float minD = 0;
     const float maxD = mbf / minZ;
 
-    cv::Ptr<cv::DescriptorMatcher> pMatcher = cv::DescriptorMatcher::create("FlannBased");
+    cv::Ptr<cv::DescriptorMatcher> pMatcher =
+        normType == cv::NormTypes::NORM_L2 ?
+            cv::DescriptorMatcher::create("BruteForce") :
+            cv::DescriptorMatcher::create("BruteForce-Hamming");
     std::vector<cv::DMatch> matches;
     std::vector<std::pair<float, int>> vDistIdx;
     vDistIdx.reserve(kpLeft.size());

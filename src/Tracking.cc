@@ -29,7 +29,6 @@
 #include"Map.h"
 #include"Initializer.h"
 #include "ORBStereoMatcher.h"
-#include "SIFTExtractor.h"
 #include "CVStereoMatcher.h"
 #include "Factory.h"
 #include "KPMatcher.h"
@@ -124,10 +123,10 @@ Tracking::Tracking(System *pSys, BaseVocabulary* pVoc, FrameDrawer *pFrameDrawer
     malgName = algorithmName;
 
     ORBParameters orbParams;
-    SIFTParameters siftParams;
+    CVParameters cvParams;
     NNExtractorParameters nnParams;
 
-    orbParams.nFeatures = siftParams.nFeatures = nnParams.nFeatures = nFeatures;
+    orbParams.nFeatures = cvParams.nFeatures = nnParams.nFeatures = nFeatures;
     orbParams.scaleFactor = fScaleFactor;
     orbParams.nLevels = nLevels;
     orbParams.iniThFAST = fIniThFAST;
@@ -138,15 +137,15 @@ Tracking::Tracking(System *pSys, BaseVocabulary* pVoc, FrameDrawer *pFrameDrawer
     nnParams.socketPath = fSettings["KeypointExtractor.SocketPath"].string();
 
     mpORBextractorLeft = Factory::createExtractor(
-        algorithmName, &orbParams, &siftParams, &nnParams
+        algorithmName, &orbParams, &cvParams, &nnParams
     );
     if (sensor == System::STEREO) {
         mpORBextractorRight = Factory::createExtractor(
-            algorithmName, &orbParams, &siftParams, &nnParams
+            algorithmName, &orbParams, &cvParams, &nnParams
         );
     } else if (sensor == System::MONOCULAR) {
         mpIniORBextractor = Factory::createExtractor(
-            algorithmName, &orbParams, &siftParams, &nnParams
+            algorithmName, &orbParams, &cvParams, &nnParams
         );
     }
 

@@ -7,7 +7,7 @@
 #include <fstream>
 
 #include "ORBextractor.h"
-#include "SIFTExtractor.h"
+#include "CVExtractor.h"
 #include "Factory.h"
 #include "BaseVocabulary.h"
 #include "FReal.h"
@@ -45,11 +45,11 @@ int main(int argc, char **argv) {
 
     std::string extractorName = argv[1];
 
-    ORB_SLAM2::SIFTParameters siftParams;
+    ORB_SLAM2::CVParameters cvParams;
     ORB_SLAM2::ORBParameters orbParams;
     ORB_SLAM2::NNExtractorParameters nnParams;
 
-    orbParams.nFeatures = siftParams.nFeatures = nnParams.nFeatures = 20;
+    orbParams.nFeatures = cvParams.nFeatures = nnParams.nFeatures = 20;
     orbParams.scaleFactor = 1.2f;
     orbParams.nLevels = 8;
     orbParams.iniThFAST = 12;
@@ -85,7 +85,7 @@ int main(int argc, char **argv) {
             }
         }
         ORB_SLAM2::KeypointExtractor *pExtractor = ORB_SLAM2::Factory::createExtractor(
-            extractorName, &orbParams, &siftParams, &nnParams
+            extractorName, &orbParams, &cvParams, &nnParams
         );
 
         computeDescriptors(imgPaths, pExtractor, features, nDescriptors);

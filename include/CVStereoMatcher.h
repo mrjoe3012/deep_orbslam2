@@ -7,7 +7,7 @@ namespace ORB_SLAM2 {
 
 class CVStereoMatcher : public StereoMatcher {
 public:
-    CVStereoMatcher() = default;
+    CVStereoMatcher(cv::NormTypes normType);
     virtual ~CVStereoMatcher() = default;
 
     virtual void ComputeStereoMatches(const std::vector<cv::KeyPoint>& kpLeft,
@@ -16,6 +16,8 @@ public:
             const std::vector<float> &invScaleFactors, float mb, float mbf,
             std::vector<float> &vuRight,
             std::vector<float> &vDepth) const override;
+private:
+    cv::NormTypes normType;
 };
 
 }  // namespace ORB_SLAM2

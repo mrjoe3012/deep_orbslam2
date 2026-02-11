@@ -3,8 +3,8 @@
 
 #include "KeypointExtractor.h"
 #include "ORBextractor.h"
-#include "SIFTExtractor.h"
 #include "NNExtractor.h"
+#include "CVExtractor.h"
 #include "Thirdparty/DBoW2/DBoW2/BowVector.h"
 
 namespace ORB_SLAM2 {
@@ -16,7 +16,7 @@ class KPMatcher;
 class Factory {
 public:
     static KeypointExtractor* createExtractor(const std::string &name,
-        const ORBParameters *pOrbParams, const SIFTParameters *pSiftParams,
+        const ORBParameters *pOrbParams, const CVParameters *pSiftParams,
         const NNExtractorParameters *pNNExtractorParams);
     
     static StereoMatcher* createStereoMatcher(const std::string &extractorName,
@@ -24,7 +24,8 @@ public:
 
     inline static std::vector<std::string> names() {
         return {
-            "ORB",
+            "ORB",  // original ORBSLAM implementation
+            "ORB_CV",  // opencv implementation (no scale info, no rotation info, no builtin octree)
             "SIFT",
             "SiLK",
             "Superpoint",

@@ -16,13 +16,15 @@ namespace ORB_SLAM2 {
 NNExtractor *Factory::pNNExtractor = nullptr;
 
 KeypointExtractor* Factory::createExtractor(const std::string& name,
-const ORBParameters* pOrbParams, const SIFTParameters* pSiftParams,
+const ORBParameters* pOrbParams, const CVParameters* pCvParams,
 const NNExtractorParameters *pParams) {
     assertValidAlgorithm(name);
     if (name == "ORB") {
         return new ORBextractor(pOrbParams);
-    } else if (name == "SIFT") {
-        return new SIFTExtractor(pSiftParams);
+    } else if (name == "ORB_CV") {
+        return new CVExtractor(pCvParams, CVExtractor::Algorithm::ORB);
+    }else if (name == "SIFT") {
+        return new CVExtractor(pCvParams, CVExtractor::Algorithm::SIFT);
     } else if (name == "SiLK" || name == "Superpoint" || name == "R2D2") {
         if (!pNNExtractor) {
             pNNExtractor = new NNExtractor(pParams, name);
@@ -41,8 +43,10 @@ const KeypointExtractor *pExtLeft, const KeypointExtractor *pExtRight) {
             dynamic_cast<const ORBextractor*>(pExtLeft),
             dynamic_cast<const ORBextractor*>(pExtRight)
         );
+    } else if (name == "ORB_CV") {
+        return new CVStereoMatcher(cv::NormTypes::NORM_L2);
     } else {
-        return new CVStereoMatcher();
+        return new CVStereoMatcher(cv::NormTypes::NORM_HAMMING);
     }
 }
 
@@ -68,7 +72,7 @@ BaseVocabulary* Factory::createVocabulary(const std::string& name) {
         FReal<r2d2DescLen>
     >;
     assertValidAlgorithm(name);
-    if (name == "ORB") {
+    if (name == "ORB" || name == "ORB_CV") {
         return new Vocabulary<ORBVocabulary, DBoW2::FORB>();
     } else if (name == "SIFT") {
         return new Vocabulary<SIFTVocabulary, FReal<siftDescLen>>();
@@ -106,7 +110,7 @@ DBoW2::WeightingType weighting, DBoW2::ScoringType scoring) {
         FReal<r2d2DescLen>
     >;
     assertValidAlgorithm(name);
-    if (name == "ORB") {
+    if (name == "ORB" || name == "ORB_CV") {
         return new Vocabulary<ORBVocabulary, DBoW2::FORB>(k, L, weighting, scoring);
     } else if (name == "SIFT") {
         return new Vocabulary<SIFTVocabulary, FReal<siftDescLen>>(k, L, weighting, scoring);
@@ -132,6 +136,8 @@ float mnratio, bool checkRot) {
     assertValidAlgorithm(name);
     if (name == "ORB") {
         return new ORBMatcher(pVoc, mnratio, checkRot);
+    } else if(name == "ORB_CV") {
+        return new ORBMatcher(pVoc, mnratio, false);
     } else if (name == "SIFT") {
         return new SIFTMatcher(pVoc, mnratio);
     } else if (name == "SiLK") {
