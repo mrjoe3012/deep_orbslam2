@@ -524,7 +524,7 @@ void Tracking::Track(FrameInfo &frameInfo)
         // Reset if the camera get lost soon after initialization
         if(mState==LOST)
         {
-            if(mpMap->KeyFramesInMap()<=30)
+            if(mpMap->KeyFramesInMap()<=5)
             {
                 cout << "Track lost soon after initialisation, reseting..." << endl;
                 mpSystem->Reset();
@@ -1250,6 +1250,7 @@ void Tracking::SearchLocalPoints()
         // If the camera has been relocalised recently, perform a coarser search
         if(mCurrentFrame.mnId<mnLastRelocFrameId+2)
             th=5;
+        pMatcher->logNow = true;
         pMatcher->SearchByProjection(mCurrentFrame,mvpLocalMapPoints,th);
     }
 }
