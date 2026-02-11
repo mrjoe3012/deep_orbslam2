@@ -56,7 +56,7 @@ src/Viewer.cc
 src/StereoMatcher.cc
 src/ORBStereoMatcher.cc
 src/KeypointExtractor.cc
-src/SIFTExtractor.cc
+src/CVExtractor.cc
 src/CVStereoMatcher.cc
 src/Factory.cc
 src/ORBMatcher.cc
