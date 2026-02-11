@@ -27,10 +27,10 @@ int main(int argc, char **argv) {
     }
     std::cout << "Extracting features..." << std::endl;
     ORB_SLAM2::ORBParameters orbParams;
-    ORB_SLAM2::SIFTParameters siftParams;
+    ORB_SLAM2::CVParameters cvParams;
     ORB_SLAM2::NNExtractorParameters nnParams;
 
-    orbParams.nFeatures = siftParams.nFeatures = nnParams.nFeatures = 2000;
+    orbParams.nFeatures = cvParams.nFeatures = nnParams.nFeatures = 2000;
     orbParams.scaleFactor = 1.2f;
     orbParams.nLevels = 8;
     orbParams.iniThFAST = 12;
@@ -41,7 +41,7 @@ int main(int argc, char **argv) {
     nnParams.socketPath = "/tmp/orbslam2_socket";
 
     ORB_SLAM2::KeypointExtractor *pExtractor = ORB_SLAM2::Factory::createExtractor(
-        algorithm, &orbParams, &siftParams, &nnParams
+        algorithm, &orbParams, &cvParams, &nnParams
     );
 
     cv::Mat descriptors;
