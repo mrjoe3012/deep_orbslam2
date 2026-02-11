@@ -1250,7 +1250,6 @@ void Tracking::SearchLocalPoints()
         // If the camera has been relocalised recently, perform a coarser search
         if(mCurrentFrame.mnId<mnLastRelocFrameId+2)
             th=5;
-        pMatcher->logNow = true;
         pMatcher->SearchByProjection(mCurrentFrame,mvpLocalMapPoints,th);
     }
 }
