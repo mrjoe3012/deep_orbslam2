@@ -44,9 +44,9 @@ const KeypointExtractor *pExtLeft, const KeypointExtractor *pExtRight) {
             dynamic_cast<const ORBextractor*>(pExtRight)
         );
     } else if (name == "ORB_CV") {
-        return new CVStereoMatcher(cv::NormTypes::NORM_L2);
-    } else {
         return new CVStereoMatcher(cv::NormTypes::NORM_HAMMING);
+    } else {
+        return new CVStereoMatcher(cv::NormTypes::NORM_L2);
     }
 }
 
