@@ -11,7 +11,7 @@ def parse_args():
     parser.add_argument("image_2")
     parser.add_argument("algorithm")
     parser.add_argument("--output-directory", default=".")
-    parser.add_argument("--nfeatures", default=2000)
+    parser.add_argument("--nfeatures", default=2000, type=int)
     args = parser.parse_args()
     return args
 
@@ -29,8 +29,8 @@ def load_imgs(args):
 def compute_matches(img1, img2, detector, nfeatures):
     kp1, score1, des1 = detector(img1)
     kp2, score2, des2 = detector(img2)
-    des1 = des1[np.argsort(-score1)]
-    des2 = des2[np.argsort(-score2)]
+    des1 = des1[np.argsort(-score1)][:nfeatures]
+    des2 = des2[np.argsort(-score2)][:nfeatures]
     print(f'{des1.shape=}')
     norm = cv2.NORM_L2 if detector != orb_detector else cv2.NORM_HAMMING
     bf = cv2.BFMatcher.create(norm)

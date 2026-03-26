@@ -5,6 +5,7 @@
 #include "QuadtreeKeypointFilter.h"
 #include <iostream>
 
+#include <ORBextractor.h>
 namespace ORB_SLAM2 {
 
 CVExtractor::CVExtractor(const CVParameters *pParams, Algorithm alg)

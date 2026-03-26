@@ -56,6 +56,10 @@ public:
 
     void Release();
 
+    bool isPaused() const;
+
+    bool stepFrame();
+
 private:
 
     bool Stop();
@@ -80,6 +84,10 @@ private:
     bool mbStopped;
     bool mbStopRequested;
     std::mutex mMutexStop;
+    bool mbPaused;
+    mutable std::mutex mMutexPause;
+    mutable std::mutex mMutexStep;
+    unsigned int stepCounter = 0;
 
 };
 

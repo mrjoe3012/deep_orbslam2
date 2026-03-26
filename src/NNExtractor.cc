@@ -4,6 +4,8 @@
 #include <filesystem>
 #include <sys/wait.h>
 #include <czmq.h>
+#include "QuadtreeKeypointFilter.h"
+#include <opencv2/imgproc.hpp>
 
 namespace fs = std::filesystem;
 
@@ -203,38 +205,36 @@ std::vector<cv::KeyPoint> &keypoints, cv::OutputArray descriptors) {
     zframe_destroy(&pFrame);
     pFrame = zmsg_pop(pMsg);
     zmsg_destroy(&pMsg);
-    // now trim off the top nFeatures
-    std::vector<float> scores;
-    std::vector<size_t> indices;
-    indices.resize(nKeypoints);
-    scores.resize(nKeypoints);
-    for (size_t i = 0; i < nKeypoints; i++) {
-        scores[i] = kpScore.at<float>(i, 2);
-        indices[i] = i;
-    }
-    std::sort(indices.begin(), indices.end(), [&scores](int i, int j){
-        return scores[i] > scores[j];
-    });
-    size_t nToCopy = std::min<size_t>(nfeatures, nKeypoints);
-    descriptors.create(nToCopy, descriptorLength, CV_32F);
-    float *pDescriptorsArr = descriptors.getMat().ptr<float>();
-    float *pDescriptorsMat = desc.ptr<float>();
+    // filter out only the top keypoints using a quadtree
     keypoints.clear();
-    keypoints.reserve(nToCopy);
-    for (size_t i = 0; i < nToCopy; i++) {
-        size_t index = indices[i];
-        std::memcpy(
-            pDescriptorsArr + i * descriptorLength,
-            pDescriptorsMat + index * descriptorLength,
-            sizeof(float) * descriptorLength
-        );
+    keypoints.reserve(nKeypoints);
+    for (size_t i = 0; i < nKeypoints; i++) {
         cv::KeyPoint kp;
-        kp.pt.x = kpScore.at<float>(index, 0);
-        kp.pt.y = kpScore.at<float>(index, 1);
-        kp.response = kpScore.at<float>(index, 2);
+        kp.pt.x = kpScore.at<float>(i, 0);
+        kp.pt.y = kpScore.at<float>(i, 1);
+        kp.response = kpScore.at<float>(i, 2);
         kp.octave = 0;
         keypoints.push_back(kp);
     }
+    QuadtreeKeypointFilter qaudtree(nfeatures);
+    auto indices = qaudtree.filter(keypoints, static_cast<size_t>(width), static_cast<size_t>(height));
+    descriptors.create(indices.size(), descriptorLength, CV_32F);
+    float *pDescriptorsArr = descriptors.getMat().ptr<float>();
+    float *pDescriptorsMat = desc.ptr<float>();
+    size_t i = 0;
+    while (!indices.empty()) {
+        std::pop_heap(indices.begin(), indices.end(), std::greater<size_t>());
+        size_t idx = indices.back();
+        indices.pop_back();
+        std::memcpy(
+            pDescriptorsArr + i * descriptorLength,
+            pDescriptorsMat + idx * descriptorLength,
+            sizeof(float) * descriptorLength
+        );
+        keypoints[i] = keypoints[idx];
+        i++;
+    }
+    keypoints.resize(i);
 }
 
 }  // namespace ORB_SLAM2

@@ -73,6 +73,10 @@ void Viewer::Run()
     pangolin::Var<bool> menuShowGraph("menu.Show Graph",true,true);
     pangolin::Var<bool> menuLocalizationMode("menu.Localization Mode",false,true);
     pangolin::Var<bool> menuReset("menu.Reset",false,false);
+    pangolin::Var<bool> menuPause("menu.Pause", false, false);
+    pangolin::Var<bool> menuStep1("menu.Step 1 Frame", false, false);
+    pangolin::Var<bool> menuStep5("menu.Step 5 Frames", false, false);
+    pangolin::Var<bool> menuStep25("menu.Step 25 Frames", false, false);
 
     // Define Camera Render Object (for view / scene browsing)
     pangolin::OpenGlRenderState s_cam(
@@ -154,6 +158,31 @@ void Viewer::Run()
             menuReset = false;
         }
 
+        {
+            std::unique_lock<std::mutex> lock(mMutexPause);
+            mbPaused = menuPause.Get();
+            if (!mbPaused) {
+                std::unique_lock<std::mutex> lock(mMutexStep);
+                stepCounter = 0;
+            }
+        }
+
+        if (menuPause.Get()) {
+            std::unique_lock<std::mutex> lock(mMutexStep);
+            if (menuStep1.Get()) {
+                stepCounter++;
+                menuStep1 = false;
+            }
+            if (menuStep5.Get()) {
+                stepCounter += 5;
+                menuStep5 = false;
+            }
+            if (menuStep25.Get()) {
+                stepCounter += 25;
+                menuStep25 = false;
+            }
+        }
+
         if(Stop())
         {
             while(isStopped())
@@ -228,6 +257,21 @@ void Viewer::Release()
 {
     unique_lock<mutex> lock(mMutexStop);
     mbStopped = false;
+}
+
+bool Viewer::isPaused() const {
+    std::unique_lock<mutex> lock(mMutexPause);    
+    return mbPaused;
+}
+
+bool Viewer::stepFrame() {
+    std::unique_lock<mutex> lock(mMutexStep);
+    if (stepCounter == 0) {
+        return false;
+    } else {
+        stepCounter--;
+        return true;
+    }
 }
 
 }

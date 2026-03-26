@@ -69,6 +69,14 @@ int main(int argc, char **argv)
     cv::Mat imLeft, imRight;
     for(int ni=0; ni<nImages; ni++)
     {
+        ORB_SLAM2::Viewer *viewer = SLAM.getViewer();
+        if (viewer && viewer->isPaused()) {
+            while (viewer->isPaused()) {
+                if (viewer->stepFrame()) {
+                    break;
+                }
+            }
+        }
         // Read left and right images from file
         imLeft = cv::imread(vstrImageLeft[ni],cv::IMREAD_UNCHANGED);
         imRight = cv::imread(vstrImageRight[ni],cv::IMREAD_UNCHANGED);

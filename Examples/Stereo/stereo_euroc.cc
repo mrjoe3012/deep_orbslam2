@@ -27,6 +27,7 @@
 #include <unistd.h>
 
 #include<opencv2/core/core.hpp>
+#include <Factory.h>
 
 #include<System.h>
 
@@ -39,7 +40,7 @@ int main(int argc, char **argv)
 {
     if(argc != 6)
     {
-        cerr << endl << "Usage: ./stereo_euroc path_to_vocabulary path_to_settings path_to_left_folder path_to_right_folder path_to_times_file" << endl;
+        cerr << endl << "Usage: ./stereo_euroc path_to_vocabulary path_to_settings path_to_sequence algorithm=ORB|SIFT|Superpoint|SiLK|R2D2 viewer=0|1" << endl;
         return 1;
     }
 
@@ -47,7 +48,17 @@ int main(int argc, char **argv)
     vector<string> vstrImageLeft;
     vector<string> vstrImageRight;
     vector<double> vTimeStamp;
-    LoadImages(string(argv[3]), string(argv[4]), string(argv[5]), vstrImageLeft, vstrImageRight, vTimeStamp);
+    string sequencePath = string(argv[3]);
+    string leftPath = sequencePath + "/mav0/cam0/data";
+    string rightPath = sequencePath + "/mav0/cam1/data";
+    string timesPath = sequencePath + "/mav0/cam0/times.txt";
+    LoadImages(leftPath, rightPath, timesPath, vstrImageLeft, vstrImageRight, vTimeStamp);
+    string algorithm = string(argv[4]);
+    string viewerString = argv[5];
+    bool useViewer = false;
+    if (viewerString == "1") {
+        useViewer = true;
+    }
 
     if(vstrImageLeft.empty() || vstrImageRight.empty())
     {
@@ -102,7 +113,7 @@ int main(int argc, char **argv)
     const int nImages = vstrImageLeft.size();
 
     // Create SLAM system. It initializes all system threads and gets ready to process frames.
-    ORB_SLAM2::System SLAM(argv[1],argv[2],ORB_SLAM2::System::STEREO,true);
+    ORB_SLAM2::System SLAM(argv[1],argv[2],ORB_SLAM2::System::STEREO,algorithm,useViewer);
 
     // Vector for tracking time statistics
     vector<float> vTimesTrack;
@@ -118,7 +129,9 @@ int main(int argc, char **argv)
     {
         // Read left and right images from file
         imLeft = cv::imread(vstrImageLeft[ni],cv::IMREAD_UNCHANGED);
+        cv::cvtColor(imLeft, imLeft, cv::COLOR_GRAY2RGB);
         imRight = cv::imread(vstrImageRight[ni],cv::IMREAD_UNCHANGED);
+        cv::cvtColor(imRight, imRight, cv::COLOR_GRAY2RGB);
 
         if(imLeft.empty())
         {
@@ -177,7 +190,10 @@ int main(int argc, char **argv)
     cout << "mean tracking time: " << totaltime/nImages << endl;
 
     // Save camera trajectory
-    SLAM.SaveTrajectoryTUM("CameraTrajectory.txt");
+    SLAM.SaveTrajectoryTUM("CameraTrajectoryTUM.txt");
+    SLAM.SaveTrajectoryKITTI("CameraTrajectory.txt");
+    SLAM.saveExperimentCsv();
+    ORB_SLAM2::Factory::shutdown();
 
     return 0;
 }

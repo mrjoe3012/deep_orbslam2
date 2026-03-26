@@ -11,7 +11,7 @@ public:
     virtual ~SIFTMatcher() = default;
 
     static constexpr float TH_LOW = 200 * 200;
-    static constexpr float TH_HIGH = 350 * 350;
+    static constexpr float TH_HIGH = 400 * 400;
 
     virtual float getThLow() const override;
     virtual float getThHigh() const override;

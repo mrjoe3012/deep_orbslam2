@@ -159,6 +159,10 @@ public:
 
     void saveExperimentCsv(const std::string directory = ".") const;
 
+    Viewer* getViewer() const {
+        return mpViewer;
+    }
+
 private:
     ExperimentLogger mExperimentLogger;
 

@@ -24,3 +24,6 @@ lib/
 
 orbslam2_portable*/
 kitti/
+Examples/Stereo/07_metrics
+experiment_*
+nn_detectors/**/*.png
